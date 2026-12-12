@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  min-width: 320px;
+  @apply bg-ivory;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}

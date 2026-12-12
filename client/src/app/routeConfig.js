@@ -1,0 +1,75 @@
+import {
+  BookOpen,
+  CalendarDays,
+  GraduationCap,
+  Headphones,
+  Home,
+  Library,
+  MessagesSquare,
+  Puzzle,
+  Theater,
+  Users,
+  UserRound,
+  WandSparkles,
+} from 'lucide-react';
+
+export const publicRoutes = [
+  { path: 'tecnicas', label: 'Técnicas', icon: WandSparkles },
+  { path: 'musica', label: 'Música', icon: Headphones },
+  { path: 'maquetas', label: 'Maquetas', icon: Theater },
+  { path: 'juegos', label: 'Juegos', icon: Puzzle },
+  { path: 'biblioteca', label: 'Biblioteca', icon: Library },
+  { path: 'cursos', label: 'Cursos', icon: GraduationCap },
+  { path: 'al-servicio', label: 'Al servicio', icon: BookOpen },
+  { path: 'agenda', label: 'Agenda', icon: CalendarDays },
+  { path: 'consultorio', label: 'Consultorio', icon: MessagesSquare },
+];
+
+export const adminRouteGroups = [
+  {
+    label: 'Inicio',
+    routes: [{ path: '/admin', label: 'Inicio', icon: Home, index: true }],
+  },
+  {
+    label: 'Contenido',
+    routes: publicRoutes.slice(0, 5).map((route) => ({
+      ...route,
+      path: `/admin/${route.path}`,
+    })),
+  },
+  {
+    label: 'Gestión',
+    routes: publicRoutes.slice(5).map((route) => ({
+      ...route,
+      path: `/admin/${route.path}`,
+    })),
+  },
+  {
+    label: 'Cuenta',
+    routes: [
+      { path: '/admin/usuarios', label: 'Usuarios', icon: Users },
+      { path: '/admin/perfil', label: 'Mi perfil', icon: UserRound },
+    ],
+  },
+];
+
+export const publicRoutePaths = [
+  { path: '/', label: 'Inicio', index: true },
+  ...publicRoutes,
+];
+
+export const authRoutePaths = {
+  login: 'login',
+  register: 'register',
+};
+
+export const notFoundPath = '*';
+
+export const adminRoutes = adminRouteGroups.flatMap((group) => group.routes);
+
+export const allAdminSections = adminRoutes.filter((route) => !route.index);
+
+export const adminProfileRoute = adminRoutes.find(
+  (route) => route.path === '/admin/perfil',
+);
+

@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { publicRoutes } from '../../app/routeConfig.js';
+
+function ResponsiveMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <nav aria-label="Navegación principal" className="w-full">
+      <div className="flex items-center justify-between md:hidden">
+        <span className="font-medium text-navy">Secciones</span>
+        <button
+          type="button"
+          className="rounded-md p-2 text-navy hover:bg-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          aria-expanded={isOpen}
+          aria-controls="primary-navigation"
+          aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          {isOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+        </button>
+      </div>
+      <ul
+        id="primary-navigation"
+        className={`${isOpen ? 'flex' : 'hidden'} flex-col gap-1 py-2 md:flex md:flex-row md:flex-wrap md:justify-center md:gap-2`}
+      >
+        {publicRoutes.map(({ path, label, icon: Icon }) => (
+          <li key={path}>
+            <NavLink
+              to={`/${path}`}
+              onClick={() => setIsOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                  isActive
+                    ? 'bg-soft font-medium text-primary'
+                    : 'text-navy hover:bg-soft'
+                }`
+              }
+            >
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export default ResponsiveMenu;

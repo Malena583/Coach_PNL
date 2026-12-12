@@ -1,0 +1,56 @@
+import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { authenticate } from '../../../common/middleware/authenticate';
+import { validate } from '../../../common/middleware/validate';
+import { HttpError } from '../../../common/HttpError';
+import { loginSchema, registerSchema } from '../schema/auth.schema';
+import * as authController from '../controller/auth.controller';
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_request, response) => {
+    response.status(429).json({
+      error: {
+        code: 'LOGIN_RATE_LIMITED',
+        message: 'Demasiados intentos. Inténtalo más tarde',
+        details: null,
+      },
+    });
+  },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_request, response) => {
+    response.status(429).json({
+      error: {
+        code: 'REGISTER_RATE_LIMITED',
+        message: 'Demasiados intentos de registro. Inténtalo más tarde',
+        details: null,
+      },
+    });
+  },
+});
+
+const authRouter = Router();
+
+authRouter.post('/register', registerLimiter, validate(registerSchema), authController.register);
+authRouter.post('/login', loginLimiter, validate(loginSchema), authController.login);
+authRouter.post('/refresh', authController.refresh);
+authRouter.post('/logout', authController.logout);
+authRouter.get(
+  '/me',
+  authenticate,
+  authController.me,
+);
+authRouter.use((_request, _response, next) => {
+  next(new HttpError(404, 'NOT_FOUND', 'Ruta de autenticación no encontrada'));
+});
+
+export default authRouter;
