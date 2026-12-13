@@ -1,5 +1,7 @@
 import * as yup from 'yup';
 import { routePaths } from '../../app/routeConfig.js';
+import TechniqueBlocks from './TechniqueBlocks.jsx';
+import { techniqueBlocksSchema } from './techniqueBlocksSchema.js';
 
 const vakValues = ['VISUAL', 'AUDITIVO', 'KINESTESICO', 'MIXTO'];
 
@@ -8,6 +10,7 @@ export const techniqueCrudConfig = {
   adminPath: routePaths.adminTechniques,
   publicPath: routePaths.publicTechniques,
   detailPath: routePaths.techniqueDetail,
+  blocksRenderer: TechniqueBlocks,
   title: 'Técnicas',
   columns: [
     { key: 'title', label: 'Título' },
@@ -45,26 +48,7 @@ export const techniqueCrudConfig = {
       required: true,
       rows: 3,
     },
-    {
-      name: 'foundation',
-      label: 'Fundamento',
-      type: 'textarea',
-      required: true,
-      rows: 5,
-    },
-    {
-      name: 'steps',
-      label: 'Pasos ordenados',
-      type: 'steps',
-      required: true,
-    },
-    {
-      name: 'example',
-      label: 'Ejemplo',
-      type: 'textarea',
-      required: true,
-      rows: 4,
-    },
+    { name: 'blocks', label: 'Contenido por bloques', type: 'blocks', required: true },
   ],
   schema: yup.object({
     title: yup
@@ -84,13 +68,7 @@ export const techniqueCrudConfig = {
       .min(1, 'El resumen es obligatorio')
       .max(1000, 'El resumen no puede superar 1000 caracteres')
       .required('El resumen es obligatorio'),
-    foundation: yup.string().trim().min(1, 'El fundamento es obligatorio').required('El fundamento es obligatorio'),
-    steps: yup
-      .array()
-      .of(yup.string().trim().min(1, 'Completa el paso o elimínalo').required())
-      .min(1, 'Agrega al menos un paso')
-      .required('Agrega los pasos'),
-    example: yup.string().trim().min(1, 'El ejemplo es obligatorio').required('El ejemplo es obligatorio'),
+    blocks: techniqueBlocksSchema,
   }),
   filters: [
     {
@@ -118,10 +96,5 @@ export const techniqueCrudConfig = {
         { value: 'PUBLISHED', label: 'Publicado' },
       ],
     },
-  ],
-  detailSections: [
-    { key: 'foundation', label: 'Fundamento' },
-    { key: 'steps', label: 'Pasos' },
-    { key: 'example', label: 'Ejemplo' },
   ],
 };

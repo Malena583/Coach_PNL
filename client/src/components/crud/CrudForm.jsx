@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import * as yup from 'yup';
+import BlockEditor from './BlockEditor.jsx';
 
 function CrudForm({ config, initialValue, onSubmit, onCancel }) {
   const [values, setValues] = useState(() =>
     Object.fromEntries(
       config.fields.map((field) => [
         field.name,
-        initialValue?.[field.name] ?? (field.type === 'steps' ? [] : ''),
+        initialValue?.[field.name] ?? (field.type === 'blocks' ? [] : ''),
       ]),
     ),
   );
@@ -54,6 +55,10 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
     const error = errors[field.name];
     const baseClass =
       'w-full rounded-md border border-primary/25 bg-white px-3 py-2 text-navy outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+    if (field.type === 'blocks') {
+      return <BlockEditor value={value} onChange={(next) => updateField(field.name, next)} />;
+    }
 
     if (field.type === 'steps') {
       return (

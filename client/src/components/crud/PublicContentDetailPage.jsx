@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import http from '../../api/http.js';
 
 function PublicContentDetailPage({ config }) {
+  const BlocksRenderer = config.blocksRenderer;
   const { slug } = useParams();
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,31 +68,25 @@ function PublicContentDetailPage({ config }) {
               {item.summary}
             </p>
           </header>
-          <div className="mt-5 space-y-5">
-            {config.detailSections.map((section) => (
-              <section
-                className="rounded-xl border border-soft bg-white p-6 shadow-sm sm:p-8"
-                key={section.key}
-              >
-                <h2 className="font-serif text-2xl font-semibold text-navy">
-                  {section.label}
-                </h2>
-                {section.key === 'steps' ? (
-                  <ol className="mt-4 list-decimal space-y-3 pl-5 text-navy/80">
-                    {item.steps.map((step, index) => (
-                      <li className="pl-1 leading-relaxed" key={`${index}-${step}`}>
-                        {step}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
+          {BlocksRenderer ? (
+            <BlocksRenderer blocks={item.blocks} />
+          ) : (
+            <div className="mt-5 space-y-5">
+              {config.detailSections.map((section) => (
+                <section
+                  className="rounded-xl border border-soft bg-white p-6 shadow-sm sm:p-8"
+                  key={section.key}
+                >
+                  <h2 className="font-serif text-2xl font-semibold text-navy">
+                    {section.label}
+                  </h2>
                   <p className="mt-4 whitespace-pre-line leading-relaxed text-navy/80">
                     {item[section.key]}
                   </p>
-                )}
-              </section>
-            ))}
-          </div>
+                </section>
+              ))}
+            </div>
+          )}
         </article>
       )}
     </main>

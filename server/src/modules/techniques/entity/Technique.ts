@@ -10,6 +10,36 @@ export const TechniqueVak = {
 
 export type TechniqueVak = (typeof TechniqueVak)[keyof typeof TechniqueVak];
 
+export type TechniqueBlock =
+  | {
+      type: 'TEXT';
+      title: string;
+      body: string;
+      source?: string;
+    }
+  | {
+      type: 'STEPS';
+      title: string;
+      items: string[];
+      source?: string;
+    }
+  | {
+      type: 'COMPARISON';
+      title: string;
+      poles: Array<{
+        name: string;
+        description: string;
+        keywords: string[];
+      }>;
+      source?: string;
+    }
+  | {
+      type: 'QUESTIONS';
+      title: string;
+      items: string[];
+      source?: string;
+    };
+
 @Entity({ name: 'techniques' })
 @Unique('UQ_techniques_slug', ['slug'])
 @Index('IDX_techniques_status_order', ['status', 'order'])
@@ -32,12 +62,6 @@ export class Technique extends ContentBase {
   @Column({ type: 'text' })
   summary!: string;
 
-  @Column({ type: 'text' })
-  foundation!: string;
-
   @Column({ type: 'jsonb' })
-  steps!: string[];
-
-  @Column({ type: 'text' })
-  example!: string;
+  blocks!: TechniqueBlock[];
 }

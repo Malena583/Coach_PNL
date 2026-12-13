@@ -12,7 +12,7 @@ import {
 export const techniqueConfig: ContentModuleConfig<Technique> = {
   path: '/api/techniques',
   entity: Technique,
-  searchFields: ['title', 'summary', 'category', 'foundation', 'example'],
+  searchFields: ['title', 'summary', 'category', 'blocks'],
   filterFields: ['category', 'vak'],
   filterSchemas: {
     category: yup.string().trim().max(80),

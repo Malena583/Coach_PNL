@@ -208,7 +208,7 @@ export class ContentService<TEntity extends ContentBase> {
       builder.andWhere(
         new Brackets((search) => {
           for (const field of this.config.searchFields) {
-            search.orWhere(`content.${field} ILIKE :search`, {
+            search.orWhere(`content.${field}::text ILIKE :search`, {
               search: `%${filters.q}%`,
             });
           }
