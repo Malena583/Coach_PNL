@@ -7,7 +7,7 @@ export const dataSource = new DataSource({
   type: 'postgres',
   url: env.DATABASE_URL,
   synchronize: false,
-   logging: ['error'],
+  logging: false,
   entities: [resolve(__dirname, '../modules/**/entity/*{.ts,.js}')],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
 });

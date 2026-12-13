@@ -29,6 +29,18 @@ const envSchema = yup.object({
     .string()
     .required('es obligatoria')
     .min(32, 'debe tener al menos 32 caracteres'),
+  CONSULTORIO_ENCRYPTION_KEY: yup
+    .string()
+    .required('es obligatoria')
+    .test(
+      'aes-256-key',
+      'debe ser una clave Base64 válida de exactamente 32 bytes',
+      (value) => {
+        if (!value || !/^[A-Za-z0-9+/]{43}=$/.test(value)) return false;
+        const key = Buffer.from(value, 'base64');
+        return key.length === 32 && key.toString('base64') === value;
+      },
+    ),
   ADMIN_EMAIL: yup
     .string()
     .transform((value) => (value === '' ? undefined : value))

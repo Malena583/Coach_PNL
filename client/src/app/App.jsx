@@ -14,6 +14,7 @@ import RequireAdmin from '../features/auth/RequireAdmin.jsx';
 import AdminHomePage from '../features/admin/AdminHomePage.jsx';
 import AdminSectionPage from '../features/admin/AdminSectionPage.jsx';
 import NotFoundPage from '../features/NotFoundPage.jsx';
+import ConsultorioPage from '../features/consultorio/ConsultorioPage.jsx';
 import ContentCrudPage from '../components/crud/ContentCrudPage.jsx';
 import PublicContentListPage from '../components/crud/PublicContentListPage.jsx';
 import PublicContentDetailPage from '../components/crud/PublicContentDetailPage.jsx';
@@ -47,6 +48,7 @@ function App() {
                 element={
                   route.index ? (
                     <Navigate to={routePaths.publicTechniques} replace />
+                  
                   ) : config ? (
                     <PublicContentListPage config={config} />
                   ) : (
@@ -78,6 +80,8 @@ function App() {
                   element={
                     route.index ? (
                       <AdminHomePage />
+                    ) : route.path === routePaths.adminConsultorio ? (
+                      <ConsultorioPage />
                     ) : config ? (
                       <ContentCrudPage config={config} />
                     ) : (

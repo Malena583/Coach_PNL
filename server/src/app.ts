@@ -7,6 +7,7 @@ import type { Router } from 'express';
 import { errorHandler } from './common/errorHandler';
 import healthRouter from './common/health.routes';
 import authRouter from './modules/auth/routes/auth.routes';
+import caseFileRouter from './modules/consultorio/routes/caseFile.routes';
 
 export const app = express();
 
@@ -18,6 +19,7 @@ app.use('/api', (_request, response, next) => {
 });
 app.use('/api', healthRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/consultorio', caseFileRouter);
 const modulesPath = join(__dirname, 'modules');
 const contentConfigFile = `content.config.${__filename.endsWith('.ts') ? 'ts' : 'js'}`;
 const loadModule = createRequire(__filename);

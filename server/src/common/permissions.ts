@@ -48,6 +48,10 @@ export type Permission =
   | 'consultation:update'
   | 'consultation:update_own'
   | 'consultation:delete'
+  | 'casefile:read'
+  | 'casefile:create'
+  | 'casefile:update'
+  | 'casefile:archive'
   | 'user:read'
   | 'user:update'
   | 'profile:read_own'
@@ -93,6 +97,10 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'consultation:read',
     'consultation:update',
     'consultation:delete',
+    'casefile:read',
+    'casefile:create',
+    'casefile:update',
+    'casefile:archive',
     'user:read',
     'user:update',
     'profile:read_own',

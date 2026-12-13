@@ -17,6 +17,7 @@ export const routePaths = {
   publicTechniques: '/tecnicas',
   techniqueDetail: 'tecnicas/:slug',
   adminTechniques: '/admin/tecnicas',
+  adminConsultorio: '/admin/consultorio',
 };
 
 export const publicRoutes = [
@@ -32,7 +33,6 @@ export const publicRoutes = [
   { path: 'cursos', label: 'Cursos', icon: GraduationCap },
   { path: 'al-servicio', label: 'Al servicio', icon: BookOpen },
   { path: 'agenda', label: 'Agenda', icon: CalendarDays },
-  { path: 'consultorio', label: 'Consultorio', icon: MessagesSquare },
 ];
 
 export const adminRouteGroups = [
@@ -52,10 +52,17 @@ export const adminRouteGroups = [
   },
   {
     label: 'Gestión',
-    routes: publicRoutes.slice(5).map((route) => ({
-      ...route,
-      path: `/admin/${route.path}`,
-    })),
+    routes: [
+      ...publicRoutes.slice(5).map((route) => ({
+        ...route,
+        path: `/admin/${route.path}`,
+      })),
+      {
+        path: routePaths.adminConsultorio,
+        label: 'Consultorio',
+        icon: MessagesSquare,
+      },
+    ],
   },
   {
     label: 'Cuenta',
