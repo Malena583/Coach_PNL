@@ -6,6 +6,8 @@ test('ADMIN can manage content while CLIENT can only read it', () => {
   assert.equal(hasPermission(UserRole.ADMIN, 'technique:create'), true);
   assert.equal(hasPermission(UserRole.CLIENT, 'technique:create'), false);
   assert.equal(hasPermission(UserRole.CLIENT, 'technique:read'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'technique:manage'), false);
+  assert.equal(hasPermission(UserRole.ADMIN, 'technique:manage'), true);
 });
 
 test('CLIENT permissions distinguish own appointments from all appointments', () => {

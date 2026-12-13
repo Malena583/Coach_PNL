@@ -9,6 +9,7 @@ export function sendSuccess<T>(
   response: Response,
   data: T,
   status = 200,
+  meta: Record<string, unknown> | null = null,
 ): Response<ApiResponse<T>> {
-  return response.status(status).json({ data, meta: null });
+  return response.status(status).json({ data, meta });
 }

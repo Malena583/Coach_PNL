@@ -4,6 +4,7 @@ import {
   authRoutePaths,
   notFoundPath,
   publicRoutePaths,
+  routePaths,
 } from './routeConfig.js';
 import AdminLayout from '../layouts/AdminLayout.jsx';
 import PublicLayout from '../layouts/PublicLayout.jsx';
@@ -13,6 +14,10 @@ import RequireAdmin from '../features/auth/RequireAdmin.jsx';
 import AdminHomePage from '../features/admin/AdminHomePage.jsx';
 import AdminSectionPage from '../features/admin/AdminSectionPage.jsx';
 import NotFoundPage from '../features/NotFoundPage.jsx';
+import ContentCrudPage from '../components/crud/ContentCrudPage.jsx';
+import PublicContentListPage from '../components/crud/PublicContentListPage.jsx';
+import PublicContentDetailPage from '../components/crud/PublicContentDetailPage.jsx';
+import { contentConfigs } from '../features/contentConfigs.js';
 
 function EmptyPublicPage({ label }) {
   return (
@@ -25,42 +30,63 @@ function EmptyPublicPage({ label }) {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path={authRoutePaths.login} element={<LoginPage />} />
           <Route path={authRoutePaths.register} element={<RegisterPage />} />
-          {publicRoutePaths.map((route) => (
+          {publicRoutePaths.map((route) => {
+            const config = contentConfigs.find(
+              (contentConfig) => contentConfig.publicPath === `/${route.path}`,
+            );
+            return (
+              <Route
+                key={route.path}
+                index={route.index}
+                path={route.index ? undefined : route.path}
+                element={
+                  route.index ? (
+                    <Navigate to={routePaths.publicTechniques} replace />
+                  ) : config ? (
+                    <PublicContentListPage config={config} />
+                  ) : (
+                    <EmptyPublicPage label={route.label} />
+                  )
+                }
+              />
+            );
+          })}
+          {contentConfigs.map((config) => (
             <Route
-              key={route.path}
-              index={route.index}
-              path={route.index ? undefined : route.path}
-              element={
-                route.index ? (
-                  <Navigate to="/tecnicas" replace />
-                ) : (
-                  <EmptyPublicPage label={route.label} />
-                )
-              }
+              key={config.detailPath}
+              path={config.detailPath}
+              element={<PublicContentDetailPage config={config} />}
             />
           ))}
         </Route>
         <Route element={<RequireAdmin />}>
           <Route path="/admin" element={<AdminLayout />}>
-            {adminRoutes.map((route) => (
-              <Route
-                key={route.path}
-                index={route.index}
-                path={route.index ? undefined : route.path.slice('/admin/'.length)}
-                element={
-                  route.index ? (
-                    <AdminHomePage />
-                  ) : (
-                    <AdminSectionPage title={route.label} />
-                  )
-                }
-              />
-            ))}
+            {adminRoutes.map((route) => {
+              const config = contentConfigs.find(
+                (contentConfig) => contentConfig.adminPath === route.path,
+              );
+              return (
+                <Route
+                  key={route.path}
+                  index={route.index}
+                  path={route.index ? undefined : route.path.slice('/admin/'.length)}
+                  element={
+                    route.index ? (
+                      <AdminHomePage />
+                    ) : config ? (
+                      <ContentCrudPage config={config} />
+                    ) : (
+                      <AdminSectionPage title={route.label} />
+                    )
+                  }
+                />
+              );
+            })}
           </Route>
         </Route>
         <Route path={notFoundPath} element={<NotFoundPage />} />

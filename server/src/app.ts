@@ -1,5 +1,9 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import type { Router } from 'express';
 import { errorHandler } from './common/errorHandler';
 import healthRouter from './common/health.routes';
 import authRouter from './modules/auth/routes/auth.routes';
@@ -14,4 +18,19 @@ app.use('/api', (_request, response, next) => {
 });
 app.use('/api', healthRouter);
 app.use('/api/auth', authRouter);
+const modulesPath = join(__dirname, 'modules');
+const contentConfigFile = `content.config.${__filename.endsWith('.ts') ? 'ts' : 'js'}`;
+const loadModule = createRequire(__filename);
+for (const moduleDirectory of readdirSync(modulesPath, { withFileTypes: true })) {
+  if (!moduleDirectory.isDirectory()) continue;
+  const configPath = join(modulesPath, moduleDirectory.name, contentConfigFile);
+  if (!existsSync(configPath)) continue;
+  const moduleConfig = loadModule(configPath) as {
+    contentModule?: { path: string; router: Router };
+  };
+  if (!moduleConfig.contentModule) {
+    throw new Error(`Missing contentModule export in ${configPath}`);
+  }
+  app.use(moduleConfig.contentModule.path, moduleConfig.contentModule.router);
+}
 app.use(errorHandler);

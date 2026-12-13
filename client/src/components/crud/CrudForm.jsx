@@ -1,0 +1,187 @@
+import { useState } from 'react';
+import * as yup from 'yup';
+
+function CrudForm({ config, initialValue, onSubmit, onCancel }) {
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(
+      config.fields.map((field) => [
+        field.name,
+        initialValue?.[field.name] ?? (field.type === 'steps' ? [] : ''),
+      ]),
+    ),
+  );
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  function updateField(name, value) {
+    setValues((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: undefined }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setErrors({});
+    setMessage('');
+    setIsSubmitting(true);
+    try {
+      const validated = await config.schema.validate(values, {
+        abortEarly: false,
+        stripUnknown: true,
+      });
+      await onSubmit(validated);
+    } catch (error) {
+      if (error instanceof yup.ValidationError) {
+        setErrors(
+          (error.inner.length ? error.inner : [error]).reduce((result, issue) => {
+            if (issue.path) result[issue.path.split('.')[0]] = issue.message;
+            return result;
+          }, {}),
+        );
+      } else {
+        setMessage(
+          error.response?.data?.error?.message ??
+            'No se pudo guardar. Inténtalo nuevamente.',
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function renderField(field) {
+    const value = values[field.name];
+    const error = errors[field.name];
+    const baseClass =
+      'w-full rounded-md border border-primary/25 bg-white px-3 py-2 text-navy outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+    if (field.type === 'steps') {
+      return (
+        <div className="space-y-3">
+          {value.map((step, index) => (
+            <div className="flex items-start gap-2" key={`${field.name}-${index}`}>
+              <span className="pt-2 text-sm font-medium text-navy">{index + 1}.</span>
+              <div className="flex-1">
+                <textarea
+                  className={baseClass}
+                  rows={2}
+                  value={step}
+                  aria-label={`Paso ${index + 1}`}
+                  onChange={(event) => {
+                    const steps = [...value];
+                    steps[index] = event.target.value;
+                    updateField(field.name, steps);
+                  }}
+                />
+                {error && (
+                  <p className="mt-1 text-sm text-red-700" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
+              <button
+                className="rounded px-2 py-2 text-sm text-primary hover:bg-soft disabled:opacity-40"
+                type="button"
+                aria-label={`Quitar paso ${index + 1}`}
+                disabled={value.length === 1}
+                onClick={() =>
+                  updateField(
+                    field.name,
+                    value.filter((_, stepIndex) => stepIndex !== index),
+                  )
+                }
+              >
+                Quitar
+              </button>
+            </div>
+          ))}
+          <button
+            className="rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary hover:bg-soft"
+            type="button"
+            onClick={() => updateField(field.name, [...value, ''])}
+          >
+            Agregar paso
+          </button>
+        </div>
+      );
+    }
+
+    if (field.type === 'select') {
+      return (
+        <select
+          className={baseClass}
+          id={field.name}
+          value={value}
+          required={field.required}
+          onChange={(event) => updateField(field.name, event.target.value)}
+        >
+          <option value="">Selecciona una opción</option>
+          {field.options.map((option) => (
+            <option value={option.value} key={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      );
+    }
+
+    const Input = field.type === 'textarea' ? 'textarea' : 'input';
+    return (
+      <Input
+        className={baseClass}
+        id={field.name}
+        type={field.type === 'textarea' ? undefined : field.type}
+        rows={field.rows}
+        maxLength={field.maxLength}
+        required={field.required}
+        value={value}
+        onChange={(event) => updateField(field.name, event.target.value)}
+      />
+    );
+  }
+
+  return (
+    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+      {config.fields.map((field) => (
+        <div key={field.name}>
+          <label
+            className="mb-1 block text-sm font-medium text-navy"
+            htmlFor={field.type === 'steps' ? undefined : field.name}
+          >
+            {field.label}
+          </label>
+          {renderField(field)}
+          {errors[field.name] && field.type !== 'steps' && (
+            <p className="mt-1 text-sm text-red-700" role="alert">
+              {errors[field.name]}
+            </p>
+          )}
+        </div>
+      ))}
+      {message && (
+        <p className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
+          {message}
+        </p>
+      )}
+      <div className="flex flex-col-reverse justify-end gap-3 border-t border-soft pt-4 sm:flex-row">
+        <button
+          className="rounded-md border border-primary/30 px-4 py-2 text-sm font-medium text-navy hover:bg-soft"
+          type="button"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Cancelar
+        </button>
+        <button
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-navy disabled:opacity-60"
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default CrudForm;

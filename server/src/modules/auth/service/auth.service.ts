@@ -148,16 +148,21 @@ export class AuthService {
     };
   }
 
-  async refresh(rawToken: string): Promise<Session> {
+    async refresh(rawToken: string): Promise<Session> {
     return dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(RefreshToken);
       const current = await repository.findOne({
         where: { tokenHash: hashRefreshToken(rawToken) },
-        relations: { user: true },
         lock: { mode: 'pessimistic_write' },
       });
 
-      if (!current || !current.user.isActive) {
+      const user = current
+        ? await manager.getRepository(User).findOne({
+            where: { id: current.userId, isActive: true },
+          })
+        : null;
+
+      if (!current || !user) {
         throw new HttpError(401, 'INVALID_REFRESH_TOKEN', 'La sesión expiró');
       }
 
@@ -166,9 +171,9 @@ export class AuthService {
       await repository.save(repository.create(refreshPair.record));
 
       return {
-        accessToken: createAccessToken(current.user),
+        accessToken: createAccessToken(user),
         refreshToken: refreshPair.token,
-        user: publicUser(current.user),
+        user: publicUser(user),
       };
     });
   }

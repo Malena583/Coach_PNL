@@ -13,8 +13,18 @@ import {
   WandSparkles,
 } from 'lucide-react';
 
+export const routePaths = {
+  publicTechniques: '/tecnicas',
+  techniqueDetail: 'tecnicas/:slug',
+  adminTechniques: '/admin/tecnicas',
+};
+
 export const publicRoutes = [
-  { path: 'tecnicas', label: 'Técnicas', icon: WandSparkles },
+  {
+    path: routePaths.publicTechniques.slice(1),
+    label: 'Técnicas',
+    icon: WandSparkles,
+  },
   { path: 'musica', label: 'Música', icon: Headphones },
   { path: 'maquetas', label: 'Maquetas', icon: Theater },
   { path: 'juegos', label: 'Juegos', icon: Puzzle },
@@ -34,7 +44,10 @@ export const adminRouteGroups = [
     label: 'Contenido',
     routes: publicRoutes.slice(0, 5).map((route) => ({
       ...route,
-      path: `/admin/${route.path}`,
+      path:
+        route.path === routePaths.publicTechniques.slice(1)
+          ? routePaths.adminTechniques
+          : `/admin/${route.path}`,
     })),
   },
   {

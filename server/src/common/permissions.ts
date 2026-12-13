@@ -10,6 +10,7 @@ export type Permission =
   | 'technique:read'
   | 'technique:update'
   | 'technique:delete'
+  | 'technique:manage'
   | 'music:create'
   | 'music:read'
   | 'music:update'
@@ -58,6 +59,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'technique:read',
     'technique:update',
     'technique:delete',
+    'technique:manage',
     'music:create',
     'music:read',
     'music:update',

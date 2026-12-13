@@ -30,3 +30,32 @@ export function validate(schema: yup.AnyObjectSchema): RequestHandler {
     }
   };
 }
+
+export function validateParams(schema: yup.AnyObjectSchema): RequestHandler {
+  return async (request, _response, next) => {
+    try {
+      request.params = await schema.validate(request.params, {
+        abortEarly: false,
+        stripUnknown: true,
+      });
+      next();
+    } catch (error: unknown) {
+      if (error instanceof yup.ValidationError) {
+        const issues = error.inner.length > 0 ? error.inner : [error];
+        return next(
+          new HttpError(
+            400,
+            'INVALID_REQUEST',
+            'La dirección solicitada no es válida',
+            issues.map((issue) => ({
+              field: issue.path ?? 'params',
+              message: issue.message,
+            })),
+          ),
+        );
+      }
+
+      return next(error);
+    }
+  };
+}
