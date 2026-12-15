@@ -13,6 +13,13 @@ export const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
+app.use((_request, response, next) => {
+  response.setHeader(
+    'Content-Security-Policy',
+    "frame-src 'self' https://open.spotify.com https://www.youtube-nocookie.com https://w.soundcloud.com",
+  );
+  next();
+});
 app.use('/api', (_request, response, next) => {
   response.setHeader('Cache-Control', 'no-store');
   next();

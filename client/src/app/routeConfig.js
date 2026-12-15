@@ -16,9 +16,11 @@ import {
 
 export const routePaths = {
   publicTechniques: '/tecnicas',
+  publicMusic: '/musica',
   techniqueDetail: 'tecnicas/:slug',
   clientCaseFile: '/mi-ficha',
   adminTechniques: '/admin/tecnicas',
+  adminMusic: '/admin/musica',
   adminConsultorio: '/admin/consultorio',
   adminPrivacy: '/admin/privacidad',
 };
@@ -29,7 +31,7 @@ export const publicRoutes = [
     label: 'Técnicas',
     icon: WandSparkles,
   },
-  { path: 'musica', label: 'Música', icon: Headphones },
+  { path: routePaths.publicMusic.slice(1), label: 'Música', icon: Headphones },
   { path: 'maquetas', label: 'Maquetas', icon: Theater },
   { path: 'juegos', label: 'Juegos', icon: Puzzle },
   { path: 'biblioteca', label: 'Biblioteca', icon: Library },

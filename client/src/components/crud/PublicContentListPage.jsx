@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import http from '../../api/http.js';
+import RemoteSelectField from './RemoteSelectField.jsx';
 
 function PublicContentListPage({ config }) {
   const [items, setItems] = useState([]);
@@ -73,7 +74,20 @@ function PublicContentListPage({ config }) {
             <span className="mb-1 block text-sm font-medium text-navy">
               {filter.label}
             </span>
-            {filter.type === 'select' ? (
+            {filter.type === 'async-select' ? (
+              <RemoteSelectField
+                id={filter.name}
+                endpoint={filter.optionsEndpoint}
+                params={filter.optionsParams}
+                value={filters[filter.name] ?? ''}
+                onChange={(value) => {
+                  setPage(1);
+                  setFilters((current) => ({ ...current, [filter.name]: value }));
+                }}
+                baseClass="w-full rounded-md border border-primary/25 bg-white px-3 py-2 text-navy focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                label={filter.label}
+              />
+            ) : filter.type === 'select' ? (
               <select
                 className="w-full rounded-md border border-primary/25 bg-white px-3 py-2 text-navy focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 value={filters[filter.name] ?? ''}
@@ -126,11 +140,15 @@ function PublicContentListPage({ config }) {
         </p>
       ) : error ? null : items.length === 0 ? (
         <p className="rounded-xl border border-soft bg-white p-8 text-center text-navy/70">
-          No hay técnicas publicadas para estos criterios.
+          {config.emptyMessage ?? 'No hay contenido publicado para estos criterios.'}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
+      {items.map((item) => {
+        const CardRenderer = config.cardRenderer;
+        return CardRenderer ? (
+          <CardRenderer key={item.id} item={item} config={config} />
+        ) : (
             <article
               className="flex flex-col rounded-xl border border-soft bg-white p-5 shadow-sm transition hover:border-gold hover:shadow-md"
               key={item.id}
@@ -151,7 +169,8 @@ function PublicContentListPage({ config }) {
                 Leer técnica
               </Link>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
       {!isLoading && !error && meta.totalPages > 1 && (

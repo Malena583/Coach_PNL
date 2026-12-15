@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import * as yup from 'yup';
 import BlockEditor from './BlockEditor.jsx';
+import RemoteSelectField from './RemoteSelectField.jsx';
+import AudioUploadField from '../../features/music/AudioUploadField.jsx';
+import MusicMediaField from '../../features/music/MusicMediaField.jsx';
 
 function CrudForm({ config, initialValue, onSubmit, onCancel }) {
   const [values, setValues] = useState(() =>
     Object.fromEntries(
       config.fields.map((field) => [
         field.name,
-        initialValue?.[field.name] ?? (field.type === 'blocks' ? [] : ''),
+        initialValue?.[field.name] ??
+          (field.type === 'blocks' || field.type === 'async-multi-select' ? [] : ''),
       ]),
     ),
   );
@@ -58,6 +62,45 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
 
     if (field.type === 'blocks') {
       return <BlockEditor value={value} onChange={(next) => updateField(field.name, next)} />;
+    }
+
+    if (field.type === 'async-select' || field.type === 'async-multi-select') {
+      return (
+        <RemoteSelectField
+          id={field.name}
+          endpoint={field.optionsEndpoint}
+          params={field.optionsParams}
+          value={value}
+          onChange={(next) => updateField(field.name, next)}
+          multiple={field.type === 'async-multi-select'}
+          baseClass={baseClass}
+          label={field.label}
+        />
+      );
+    }
+
+    if (field.type === 'media-url') {
+      return (
+        <MusicMediaField
+          field={field}
+          value={value}
+          onChange={(next) => updateField(field.name, next)}
+          baseClass={baseClass}
+        />
+      );
+    }
+
+    if (field.type === 'audio-upload') {
+      return (
+        <AudioUploadField
+          field={field}
+          onUploaded={(url, fileName) => {
+            updateField(field.targetField, url);
+            updateField(field.name, fileName);
+          }}
+          baseClass={baseClass}
+        />
+      );
     }
 
     if (field.type === 'steps') {

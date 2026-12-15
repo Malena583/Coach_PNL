@@ -10,6 +10,21 @@ test('ADMIN can manage content while CLIENT can only read it', () => {
   assert.equal(hasPermission(UserRole.ADMIN, 'technique:manage'), true);
 });
 
+test('music CRUD permissions are read-only for CLIENT and manageable by ADMIN', () => {
+  assert.equal(hasPermission(UserRole.ADMIN, 'music:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'music:manage'), false);
+  for (const permission of [
+    'music:create',
+    'music:update',
+    'music:delete',
+  ] as const) {
+    assert.equal(hasPermission(UserRole.ADMIN, permission), true);
+    assert.equal(hasPermission(UserRole.CLIENT, permission), false);
+  }
+  assert.equal(hasPermission(UserRole.ADMIN, 'music:read'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'music:read'), true);
+});
+
 test('CLIENT permissions distinguish own appointments from all appointments', () => {
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read_own'), true);
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read'), false);

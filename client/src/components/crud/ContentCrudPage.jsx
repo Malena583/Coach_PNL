@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import http from '../../api/http.js';
 import CrudForm from './CrudForm.jsx';
+import RemoteSelectField from './RemoteSelectField.jsx';
 
 function displayValue(key, value) {
   if (key === 'status') return value === 'PUBLISHED' ? 'Publicado' : 'Borrador';
+  if (key === 'provider') {
+    return {
+      SPOTIFY: 'Spotify',
+      YOUTUBE: 'YouTube',
+      SOUNDCLOUD: 'SoundCloud',
+      UPLOAD: 'Audio propio',
+    }[value] ?? value;
+  }
+  if (value && typeof value === 'object') return value.title ?? '—';
   return value ?? '—';
 }
 
@@ -183,7 +193,20 @@ function ContentCrudPage({ config }) {
             <span className="mb-1 block text-sm font-medium text-navy">
               {filter.label}
             </span>
-            {filter.type === 'select' ? (
+            {filter.type === 'async-select' ? (
+              <RemoteSelectField
+                id={filter.name}
+                endpoint={filter.optionsEndpoint}
+                params={filter.optionsParams}
+                value={filters[filter.name] ?? ''}
+                onChange={(value) => {
+                  setPage(1);
+                  setFilters((current) => ({ ...current, [filter.name]: value }));
+                }}
+                baseClass="w-full rounded-md border border-primary/25 bg-white px-3 py-2 text-navy focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                label={filter.label}
+              />
+            ) : filter.type === 'select' ? (
               <select
                 className="w-full rounded-md border border-primary/25 bg-white px-3 py-2 text-navy focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 value={filters[filter.name] ?? ''}

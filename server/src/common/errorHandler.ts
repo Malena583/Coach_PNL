@@ -8,9 +8,14 @@ export const errorHandler: ErrorRequestHandler = (
   _next,
 ) => {
   const isExpectedError = error instanceof HttpError;
-  const status = isExpectedError ? error.status : 500;
+  const isBodyTooLarge =
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    error.type === 'entity.too.large';
+  const status = isExpectedError ? error.status : isBodyTooLarge ? 413 : 500;
 
-  if (!isExpectedError) {
+  if (!isExpectedError && !isBodyTooLarge) {
     console.error(
       'Unhandled server error:',
       error instanceof Error ? error.name : 'UnknownError',
@@ -19,8 +24,16 @@ export const errorHandler: ErrorRequestHandler = (
 
   response.status(status).json({
     error: {
-      code: isExpectedError ? error.code : 'INTERNAL_SERVER_ERROR',
-      message: isExpectedError ? error.message : 'Error interno del servidor',
+      code: isExpectedError
+        ? error.code
+        : isBodyTooLarge
+          ? 'REQUEST_TOO_LARGE'
+          : 'INTERNAL_SERVER_ERROR',
+      message: isExpectedError
+        ? error.message
+        : isBodyTooLarge
+          ? 'El archivo supera el tamaño máximo permitido'
+          : 'Error interno del servidor',
       details: isExpectedError ? error.details : null,
     },
   });

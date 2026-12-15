@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   Brackets,
+  type EntityTarget,
   In,
   type DeepPartial,
   type FindOptionsWhere,
@@ -17,6 +18,15 @@ export interface PageMeta extends Record<string, unknown> {
   limit: number;
   total: number;
   totalPages: number;
+}
+
+function isContentBase(value: unknown): value is ContentBase {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'status' in value &&
+    'deletedAt' in value
+  );
 }
 
 export interface PageResult<T> {
@@ -36,6 +46,10 @@ export interface ContentServiceConfig<TEntity extends ContentBase> {
     Record<keyof TEntity & string, yup.AnySchema>
   >;
   slugSource: (input: Partial<TEntity>) => string | undefined;
+  relations?: readonly string[];
+  requiredPublicRelations?: readonly string[];
+  relationIdFields?: Readonly<Record<string, string>>;
+  prepareInput?: (input: Partial<TEntity>) => Partial<TEntity> | Promise<Partial<TEntity>>;
 }
 
 export class ContentService<TEntity extends ContentBase> {
@@ -55,6 +69,7 @@ export class ContentService<TEntity extends ContentBase> {
   async getPublicBySlug(slug: string): Promise<TEntity> {
     const content = await this.repository.findOne({
       where: { slug } as FindOptionsWhere<TEntity>,
+      relations: [...(this.config.relations ?? [])],
       withDeleted: true,
     });
 
@@ -62,12 +77,35 @@ export class ContentService<TEntity extends ContentBase> {
       throw new HttpError(404, 'CONTENT_NOT_FOUND', 'Contenido no encontrado');
     }
 
-    return assertPublicContent(content);
+    const publicContent = assertPublicContent(content);
+    for (const relation of this.config.relations ?? []) {
+      const related = publicContent[relation as keyof TEntity];
+      if (Array.isArray(related)) {
+        Object.assign(publicContent, {
+          [relation]: related.filter(
+            (item: unknown) =>
+              !isContentBase(item) ||
+              (item.status === ContentStatus.PUBLISHED && !item.deletedAt),
+          ),
+        });
+      } else if (
+        isContentBase(related) &&
+        (related.status !== ContentStatus.PUBLISHED || related.deletedAt)
+      ) {
+        throw new HttpError(
+          404,
+          'CONTENT_NOT_FOUND',
+          'Contenido no encontrado',
+        );
+      }
+    }
+    return publicContent;
   }
 
   async getAdminById(id: string): Promise<TEntity> {
     const content = await this.repository.findOne({
       where: { id } as FindOptionsWhere<TEntity>,
+      relations: [...(this.config.relations ?? [])],
     });
     if (!content) {
       throw new HttpError(404, 'CONTENT_NOT_FOUND', 'Contenido no encontrado');
@@ -76,7 +114,10 @@ export class ContentService<TEntity extends ContentBase> {
   }
 
   async create(input: Partial<TEntity>): Promise<TEntity> {
-    const slug = await this.makeUniqueSlug(this.config.slugSource(input) ?? '');
+    const preparedInput = await this.prepareInput(input);
+    const slug = await this.makeUniqueSlug(
+      this.config.slugSource(preparedInput) ?? '',
+    );
     const rawMaxOrder = await this.repository
       .createQueryBuilder('content')
       .select('MAX(content.order)', 'maxOrder')
@@ -84,18 +125,19 @@ export class ContentService<TEntity extends ContentBase> {
     const order = Number(rawMaxOrder?.maxOrder ?? -1) + 1;
     return this.repository.save(
       this.repository.create(
-        { ...input, id: randomUUID(), slug, order } as DeepPartial<TEntity>,
+        { ...preparedInput, id: randomUUID(), slug, order } as DeepPartial<TEntity>,
       ),
     );
   }
 
   async update(id: string, input: Partial<TEntity>): Promise<TEntity> {
     const content = await this.getAdminById(id);
-    const slugSource = this.config.slugSource(input);
+    const preparedInput = await this.prepareInput(input);
+    const slugSource = this.config.slugSource(preparedInput);
     const slug = slugSource
       ? await this.makeUniqueSlug(slugSource, id)
       : content.slug;
-    Object.assign(content, input, { slug });
+    Object.assign(content, preparedInput, { slug });
     return this.repository.save(content);
   }
 
@@ -195,6 +237,21 @@ export class ContentService<TEntity extends ContentBase> {
       throw error;
     }
     const builder = this.repository.createQueryBuilder('content');
+    for (const relation of this.config.relations ?? []) {
+      if (publicOnly) {
+        builder.leftJoinAndSelect(
+          `content.${relation}`,
+          relation,
+          `${relation}.status = :relatedPublishedStatus AND ${relation}.deletedAt IS NULL`,
+          { relatedPublishedStatus: ContentStatus.PUBLISHED },
+        );
+        if (this.config.requiredPublicRelations?.includes(relation)) {
+          builder.andWhere(`${relation}.id IS NOT NULL`);
+        }
+      } else {
+        builder.leftJoinAndSelect(`content.${relation}`, relation);
+      }
+    }
 
     if (publicOnly) {
       builder.andWhere('content.status = :publishedStatus', {
@@ -239,6 +296,53 @@ export class ContentService<TEntity extends ContentBase> {
         totalPages: Math.ceil(total / filters.limit),
       },
     };
+  }
+
+  private async prepareInput(input: Partial<TEntity>): Promise<Partial<TEntity>> {
+    let preparedInput = input;
+    if (this.config.prepareInput) {
+      preparedInput = await this.config.prepareInput(input);
+    }
+    const output = { ...preparedInput } as Record<string, unknown>;
+
+    for (const [relationName, inputName] of Object.entries(
+      this.config.relationIdFields ?? {},
+    )) {
+      if (!(inputName in output)) continue;
+      const ids = output[inputName];
+      if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+        throw new HttpError(
+          400,
+          'INVALID_RELATION',
+          'La relación enviada no es válida',
+        );
+      }
+      const relation = this.repository.metadata.findRelationWithPropertyPath(
+        relationName,
+      );
+      if (!relation) {
+        throw new Error(`Unknown content relation: ${relationName}`);
+      }
+      const relatedRepository = this.repository.manager.getRepository<{
+        id: string;
+      }>(
+        relation.inverseEntityMetadata.target as EntityTarget<{ id: string }>,
+      );
+      const records = ids.length
+        ? await relatedRepository.findBy({ id: In(ids) })
+        : [];
+      if (records.length !== ids.length) {
+        throw new HttpError(
+          400,
+          'INVALID_RELATION',
+          'Una o más técnicas relacionadas no existen',
+        );
+      }
+      output[relationName] = records;
+      delete output[inputName];
+    }
+
+    return output as Partial<TEntity>;
   }
 
   private async makeUniqueSlug(source: string, excludeId?: string): Promise<string> {

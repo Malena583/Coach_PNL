@@ -18,6 +18,7 @@ import NotFoundPage from '../features/NotFoundPage.jsx';
 import ConsultorioPage from '../features/consultorio/ConsultorioPage.jsx';
 import MyCaseFilePage from '../features/consultorio/MyCaseFilePage.jsx';
 import PrivacyPolicyPage from '../features/consultorio/PrivacyPolicyPage.jsx';
+import MusicAdminPage from '../features/music/MusicAdminPage.jsx';
 import ContentCrudPage from '../components/crud/ContentCrudPage.jsx';
 import PublicContentListPage from '../components/crud/PublicContentListPage.jsx';
 import PublicContentDetailPage from '../components/crud/PublicContentDetailPage.jsx';
@@ -93,6 +94,8 @@ function App() {
                       <ConsultorioPage />
                     ) : route.path === routePaths.adminPrivacy ? (
                       <PrivacyPolicyPage />
+                    ) : route.path === routePaths.adminMusic ? (
+                      <MusicAdminPage />
                     ) : config ? (
                       <ContentCrudPage config={config} />
                     ) : (

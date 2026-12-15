@@ -4,6 +4,7 @@ import http from '../../api/http.js';
 
 function PublicContentDetailPage({ config }) {
   const BlocksRenderer = config.blocksRenderer;
+  const DetailRenderer = config.detailRenderer;
   const { slug } = useParams();
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -24,7 +25,7 @@ function PublicContentDetailPage({ config }) {
         if (active && requestError.code !== 'ERR_CANCELED') {
           setError(
             requestError.response?.status === 404
-              ? 'No encontramos esta técnica publicada.'
+              ? config.notFoundMessage ?? 'No encontramos contenido publicado con ese enlace.'
               : requestError.response?.data?.error?.message ??
                   'No se pudo cargar la técnica.',
           );
@@ -37,7 +38,7 @@ function PublicContentDetailPage({ config }) {
     return () => {
       active = false;
     };
-  }, [config.apiEndpoint, slug]);
+  }, [config.apiEndpoint, config.notFoundMessage, slug]);
 
   return (
     <main className="mx-auto min-h-screen max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
@@ -45,7 +46,7 @@ function PublicContentDetailPage({ config }) {
         className="text-sm font-medium text-primary underline underline-offset-4"
         to={config.publicPath}
       >
-        Volver a técnicas
+        {config.backLabel ?? 'Volver a técnicas'}
       </Link>
       {isLoading ? (
         <p className="mt-8 rounded-xl border border-soft bg-white p-8 text-center text-navy/70">
@@ -56,7 +57,9 @@ function PublicContentDetailPage({ config }) {
           {error}
         </p>
       ) : (
-        <article className="mt-8">
+        DetailRenderer ? (
+          <DetailRenderer item={item} config={config} />
+        ) : <article className="mt-8">
           <header className="rounded-xl border border-soft bg-white p-6 shadow-sm sm:p-9">
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-gold">
               {item.category} · {item.vak}

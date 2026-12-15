@@ -41,6 +41,60 @@ const envSchema = yup.object({
         return key.length === 32 && key.toString('base64') === value;
       },
     ),
+  CLOUDINARY_CLOUD_NAME: yup
+    .string()
+    .trim()
+    .transform((value) => (value === '' ? undefined : value))
+    .matches(/^[a-z0-9-]+$/i, 'debe contener solo letras, números y guiones')
+    .optional(),
+  CLOUDINARY_API_KEY: yup
+    .string()
+    .trim()
+    .transform((value) => (value === '' ? undefined : value))
+    .optional(),
+  CLOUDINARY_API_SECRET: yup
+    .string()
+    .trim()
+    .transform((value) => (value === '' ? undefined : value))
+    .optional(),
+  CLOUDINARY_AUDIO_FOLDER: yup
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .default('coachpnl/music'),
+  CLOUDINARY_AUDIO_MIME_TYPES: yup
+    .string()
+    .default('audio/mpeg,audio/mp4,audio/wav,audio/ogg')
+    .test(
+      'audio-mime-types',
+      'contiene un tipo MIME de audio no permitido',
+      (value) => {
+        const supported = new Set([
+          'audio/mpeg',
+          'audio/mp4',
+          'audio/wav',
+          'audio/x-wav',
+          'audio/ogg',
+          'audio/aac',
+          'audio/flac',
+        ]);
+        return Boolean(
+          value &&
+            value
+              .split(',')
+              .map((type) => type.trim())
+              .every((type) => supported.has(type)),
+        );
+      },
+    ),
+  CLOUDINARY_MAX_UPLOAD_SIZE_BYTES: yup
+    .number()
+    .typeError('debe ser un número')
+    .integer()
+    .min(1)
+    .max(100 * 1024 * 1024)
+    .default(20 * 1024 * 1024),
   ADMIN_EMAIL: yup
     .string()
     .transform((value) => (value === '' ? undefined : value))
