@@ -12,6 +12,7 @@ function Field({
   type = 'text',
   rows = 3,
   options,
+  disabled = false,
 }) {
   if (type === 'select') {
     return (
@@ -23,6 +24,7 @@ function Field({
           id={id}
           className={controlClass}
           value={value ?? ''}
+          disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => onChange(event.target.value)}
@@ -49,6 +51,7 @@ function Field({
           className={controlClass}
           rows={rows}
           value={value ?? ''}
+          disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => onChange(event.target.value)}
@@ -64,6 +67,7 @@ function Field({
       label={label}
       type={type}
       className="border-primary/25"
+      disabled={disabled}
       error={error}
       checked={type === 'checkbox' ? Boolean(value) : undefined}
       value={type === 'checkbox' ? undefined : value ?? ''}
@@ -81,6 +85,9 @@ function CaseFileSectionForm({
   errors,
   clients,
   techniques,
+  showConsent,
+  clientMode = false,
+  readOnly = false,
 }) {
   function update(name, nextValue) {
     onChange({ ...value, [name]: nextValue });
@@ -94,6 +101,7 @@ function CaseFileSectionForm({
         label={label}
         value={value[name]}
         error={errors[name]}
+        disabled={readOnly}
         onChange={(nextValue) => update(name, nextValue)}
         {...options}
       />
@@ -103,25 +111,23 @@ function CaseFileSectionForm({
   if (section === 'demographics') {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        {renderField('userId', 'Cuenta CLIENT vinculada (opcional)', {
-          type: 'select',
-          options: [
-            { value: '', label: 'Sin cuenta vinculada' },
-            ...clients.map((client) => ({
-              value: client.id,
-              label: `${client.name} · ${client.email}`,
-            })),
-          ],
-        })}
+        {!clientMode &&
+          renderField('clientUserId', 'Cuenta CLIENT vinculada (opcional)', {
+            type: 'select',
+            options: [
+              { value: '', label: 'Sin cuenta vinculada' },
+              ...clients.map((client) => ({
+                value: client.id,
+                label: `${client.name} · ${client.email}`,
+              })),
+            ],
+          })}
         {renderField('name', 'Nombre completo')}
         {renderField('birthDate', 'Fecha de nacimiento', { type: 'date' })}
         {renderField('contact', 'Contacto')}
         {renderField('occupation', 'Ocupación')}
         {renderField('startDate', 'Inicio del proceso', { type: 'date' })}
         {renderField('referredBy', 'Derivado por / consulta directa')}
-        {renderField('consentAcceptedAt', 'Consentimiento de privacidad', {
-          type: 'datetime-local',
-        })}
         {renderField('guardianName', 'Nombre del tutor (si es menor)')}
         {renderField('guardianConsent', 'Consentimiento del tutor (si es menor)', {
           type: 'checkbox',
@@ -132,11 +138,12 @@ function CaseFileSectionForm({
         })}
         {renderField('fee', 'Honorario', { type: 'number' })}
         {renderField('currency', 'Moneda (ISO 4217)')}
-        {renderField('status', 'Estado de la ficha', {
+        {showConsent && renderField('consentMedium', 'Medio de consentimiento', {
           type: 'select',
           options: [
-            { value: 'ACTIVE', label: 'Activa' },
-            { value: 'CLOSED', label: 'Cerrada' },
+            { value: '', label: 'Selecciona un medio' },
+            { value: 'PAPER', label: 'Firma en papel' },
+            { value: 'VERBAL', label: 'Verbal' },
           ],
         })}
       </div>
@@ -165,6 +172,7 @@ function CaseFileSectionForm({
               <input
                 className="mt-1 accent-primary"
                 type="checkbox"
+                disabled={readOnly}
                 checked={Boolean(value.checks[key])}
                 onChange={(event) =>
                   update('checks', { ...value.checks, [key]: event.target.checked })

@@ -7,6 +7,7 @@ import {
   Library,
   MessagesSquare,
   Puzzle,
+  ShieldCheck,
   Theater,
   Users,
   UserRound,
@@ -16,8 +17,10 @@ import {
 export const routePaths = {
   publicTechniques: '/tecnicas',
   techniqueDetail: 'tecnicas/:slug',
+  clientCaseFile: '/mi-ficha',
   adminTechniques: '/admin/tecnicas',
   adminConsultorio: '/admin/consultorio',
+  adminPrivacy: '/admin/privacidad',
 };
 
 export const publicRoutes = [
@@ -61,6 +64,11 @@ export const adminRouteGroups = [
         path: routePaths.adminConsultorio,
         label: 'Consultorio',
         icon: MessagesSquare,
+      },
+      {
+        path: routePaths.adminPrivacy,
+        label: 'Privacidad',
+        icon: ShieldCheck,
       },
     ],
   },

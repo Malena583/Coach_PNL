@@ -2,34 +2,28 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as yup from 'yup';
 import http from '../../api/http.js';
 import CaseFileSectionForm from './CaseFileSectionForm.jsx';
-import {
-  emptySections,
-  sectionSchemas,
-  sectionTabs,
-} from './caseFileSchema.js';
+import { emptySections, sectionSchemas } from './caseFileSchema.js';
+import CaseFileTabs from './CaseFileTabs.jsx';
+import ErasureRequestsPanel from './ErasureRequestsPanel.jsx';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function getSectionValue(caseFile, section) {
   if (section !== 'demographics') return caseFile[section];
   return {
-    userId: caseFile.userId ?? '',
+    clientUserId: caseFile.clientUserId ?? '',
     name: caseFile.name,
     birthDate: caseFile.birthDate,
     contact: caseFile.contact ?? '',
     occupation: caseFile.occupation ?? '',
     startDate: caseFile.startDate ?? '',
     referredBy: caseFile.referredBy ?? '',
-    consentAcceptedAt: caseFile.consentAcceptedAt
-      ? new Date(caseFile.consentAcceptedAt).toISOString().slice(0, 16)
-      : '',
     guardianName: caseFile.guardianName ?? '',
     guardianConsent: caseFile.guardianConsent ?? false,
     frequency: caseFile.frequency,
     sessionDuration: caseFile.sessionDuration,
     fee: caseFile.fee,
     currency: caseFile.currency,
-    status: caseFile.status,
   };
 }
 
@@ -38,6 +32,7 @@ function ConsultorioPage() {
   const [meta, setMeta] = useState({ page: 1, limit: 50, total: 0, totalPages: 0 });
   const [search, setSearch] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [inboxOnly, setInboxOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState(null);
   const [caseFile, setCaseFile] = useState(null);
@@ -45,37 +40,81 @@ function ConsultorioPage() {
   const [activeSection, setActiveSection] = useState('demographics');
   const [draft, setDraft] = useState(null);
   const [baseline, setBaseline] = useState(null);
+  const [draftSection, setDraftSection] = useState(null);
   const [errors, setErrors] = useState({});
   const [clients, setClients] = useState([]);
   const [techniques, setTechniques] = useState([]);
+  const [privacyPolicy, setPrivacyPolicy] = useState(null);
+  const [manualConsentError, setManualConsentError] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [isActivating, setIsActivating] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reloadList, setReloadList] = useState(0);
   const [reloadDetail, setReloadDetail] = useState(0);
 
+  useEffect(() => {
+    let active = true;
+    http
+      .get('/consultorio/policies/active')
+      .then(({ data }) => {
+        if (active) {
+          setPrivacyPolicy(data.data);
+        }
+      })
+      .catch((requestError) => {
+        if (active &&
+          requestError.response?.data?.error?.code !== 'PRIVACY_POLICY_NOT_CONFIGURED') {
+          setError(
+            requestError.response?.data?.error?.message ??
+              'No se pudo cargar la política de privacidad.',
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const isDirty = useMemo(
     () => draft !== null && baseline !== null && JSON.stringify(draft) !== JSON.stringify(baseline),
     [baseline, draft],
   );
-
   const loadList = useCallback(async () => {
     setIsLoading(true);
     setError('');
     try {
-      const { data } = await http.get('/consultorio/casefiles', {
-        params: {
-          q: search,
-          includeArchived,
-          page,
-          limit: meta.limit,
-        },
-      });
-      setCaseFiles(data.data);
-      setMeta(data.meta);
+      if (inboxOnly) {
+        const { data } = await http.get('/consultorio/inbox');
+        const filtered = data.data.filter((caseFile) =>
+          `${caseFile.name ?? ''} ${caseFile.contact ?? ''}`
+            .toLocaleLowerCase()
+            .includes(search.toLocaleLowerCase()),
+        );
+        setCaseFiles(filtered);
+        setMeta({
+          page: 1,
+          limit: filtered.length || 50,
+          total: filtered.length,
+          totalPages: filtered.length ? 1 : 0,
+        });
+      } else {
+        const { data } = await http.get('/consultorio/casefiles', {
+          params: {
+            q: search,
+            includeArchived,
+            page,
+            limit: meta.limit,
+          },
+        });
+        setCaseFiles(data.data);
+        setMeta(data.meta);
+      }
     } catch (requestError) {
       setError(
         requestError.response?.data?.error?.message ??
@@ -84,7 +123,7 @@ function ConsultorioPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [includeArchived, meta.limit, page, search]);
+  }, [inboxOnly, includeArchived, meta.limit, page, search]);
 
   useEffect(() => {
     const timer = window.setTimeout(loadList, 250);
@@ -150,17 +189,19 @@ function ConsultorioPage() {
     };
   }, [isCreating, selectedId]);
 
-  useEffect(() => {
+    useEffect(() => {
     if (isCreating) {
       const initial = clone(emptySections.demographics);
       setDraft(initial);
       setBaseline(initial);
+      setDraftSection('demographics');
       return;
     }
     if (caseFile) {
       const value = clone(getSectionValue(caseFile, activeSection));
       setDraft(value);
       setBaseline(value);
+      setDraftSection(activeSection);
       setErrors({});
     }
   }, [activeSection, caseFile, isCreating]);
@@ -195,6 +236,7 @@ function ConsultorioPage() {
   async function saveSection(event) {
     event.preventDefault();
     setErrors({});
+    setManualConsentError('');
     setError('');
     setNotice('');
     setIsSaving(true);
@@ -204,7 +246,18 @@ function ConsultorioPage() {
         stripUnknown: true,
       });
       if (isCreating) {
-        const { data } = await http.post('/consultorio/casefiles', validated);
+        if (!privacyPolicy) {
+          setError('Publica primero una política de privacidad vigente.');
+          return;
+        }
+        if (!['PAPER', 'VERBAL'].includes(draft.consentMedium)) {
+          setManualConsentError('Selecciona el medio de consentimiento.');
+          return;
+        }
+        const { data } = await http.post('/consultorio/casefiles', {
+          ...validated,
+          consentMedium: draft.consentMedium,
+        });
         setIsCreating(false);
         setSelectedId(data.data.id);
         setActiveSection('demographics');
@@ -270,12 +323,100 @@ function ConsultorioPage() {
     }
   }
 
+  async function activateCaseFile(target = caseFile) {
+    if (!target) return;
+    if (
+      isDirty &&
+      !window.confirm('Hay cambios sin guardar. ¿Descartarlos y activar?')
+    ) {
+      return;
+    }
+    if (!window.confirm(`¿Activar la ficha de «${target.name}»?`)) return;
+    setIsActivating(true);
+    setError('');
+    try {
+      const { data } = await http.post(
+        `/consultorio/casefiles/${encodeURIComponent(target.id)}/activate`,
+      );
+      if (selectedId === target.id) setCaseFile(data.data);
+      setNotice('Ficha activada.');
+      setReloadList((current) => current + 1);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error?.message ??
+          'No se pudo activar la ficha.',
+      );
+    } finally {
+      setIsActivating(false);
+    }
+  }
+
   function closeEditorAfterArchive() {
     setSelectedId(null);
     setCaseFile(null);
     setDraft(null);
     setBaseline(null);
     setErrors({});
+  }
+
+  async function exportCaseFile() {
+    if (!caseFile) return;
+    setIsExporting(true);
+    setError('');
+    try {
+      const { data } = await http.get(
+        `/consultorio/casefiles/${encodeURIComponent(caseFile.id)}/export`,
+        { responseType: 'blob' },
+      );
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'ficha-consultorio.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setNotice('Exportación de la ficha descargada.');
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error?.message ??
+          'No se pudo exportar la ficha.',
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function deleteCaseFile() {
+    if (!caseFile) return;
+    if (
+      isDirty &&
+      !window.confirm('Hay cambios sin guardar. ¿Descartarlos y continuar?')
+    ) {
+      return;
+    }
+    if (
+      !window.confirm(
+        `¿Suprimir permanentemente la ficha de «${caseFile.name}» y todos sus datos? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return;
+    }
+    setIsDeleting(true);
+    setError('');
+    try {
+      await http.delete(`/consultorio/casefiles/${encodeURIComponent(caseFile.id)}`);
+      setNotice('Ficha suprimida.');
+      closeEditorAfterArchive();
+      setReloadList((current) => current + 1);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error?.message ??
+          'No se pudo suprimir la ficha.',
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   function startCreate() {
@@ -286,6 +427,7 @@ function ConsultorioPage() {
     setCaseFile(null);
     setIsCreating(true);
     setActiveSection('demographics');
+    setManualConsentError('');
   }
 
   function openCaseFile(item) {
@@ -316,13 +458,25 @@ function ConsultorioPage() {
           </h1>
         </div>
         {!isCreating && !selectedId && (
-          <button
-            className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-navy"
-            type="button"
-            onClick={startCreate}
-          >
-            Nueva ficha
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="rounded-md border border-primary/30 px-4 py-2.5 text-sm font-medium text-primary hover:bg-soft"
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setInboxOnly((current) => !current);
+              }}
+            >
+              {inboxOnly ? 'Ver todas las fichas' : 'Fichas nuevas'}
+            </button>
+            <button
+              className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-navy"
+              type="button"
+              onClick={startCreate}
+            >
+              Nueva ficha
+            </button>
+          </div>
         )}
       </header>
 
@@ -335,6 +489,11 @@ function ConsultorioPage() {
         <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
           {error}
         </p>
+      )}
+      {!isCreating && !selectedId && (
+        <ErasureRequestsPanel
+          onResolved={() => setReloadList((current) => current + 1)}
+        />
       )}
 
       {!isCreating && !selectedId && (
@@ -365,6 +524,11 @@ function ConsultorioPage() {
               Incluir archivadas
             </label>
           </div>
+          {inboxOnly && (
+            <p className="mb-3 text-sm font-medium text-primary">
+              Fichas nuevas · solicitudes enviadas por clientes
+            </p>
+          )}
 
           {isLoading ? (
             <p className="rounded-xl border border-soft bg-white p-8 text-center text-navy/70">
@@ -387,42 +551,61 @@ function ConsultorioPage() {
                     </h2>
                     <p className="mt-1 text-sm text-navy/70">
                       {item.contact || 'Sin contacto'} ·{' '}
-                      {item.status === 'ACTIVE' ? 'Activa' : 'Cerrada'}
-                      {item.archivedAt ? ' · Archivada' : ''}
+                      {{
+                        DRAFT: 'Borrador',
+                        SUBMITTED: 'Enviada',
+                        ACTIVE: 'Activa',
+                        ARCHIVED: 'Archivada',
+                      }[item.status] ?? item.status}
                     </p>
                   </div>
-                  <button
-                    className="self-start rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary hover:bg-soft sm:self-auto"
-                    type="button"
-                    onClick={() => openCaseFile(item)}
-                  >
-                    Abrir ficha
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    {inboxOnly && item.status === 'SUBMITTED' && (
+                      <button
+                        className="self-start rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-navy disabled:opacity-50 sm:self-auto"
+                        type="button"
+                        disabled={isActivating}
+                        onClick={() => activateCaseFile(item)}
+                      >
+                        {isActivating ? 'Activando…' : 'Activar'}
+                      </button>
+                    )}
+                    <button
+                      className="self-start rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary hover:bg-soft sm:self-auto"
+                      type="button"
+                      onClick={() => openCaseFile(item)}
+                    >
+                      Abrir ficha
+                    </button>
+                  </div>
                 </article>
               ))}
-              <div className="flex items-center justify-between text-sm text-navy">
-                <span>
-                  {meta.total} fichas · Página {meta.page} de {Math.max(meta.totalPages, 1)}
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    className="rounded border border-primary/25 px-3 py-1.5 hover:bg-soft disabled:opacity-40"
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => current - 1)}
-                  >
-                    Anterior
-                  </button>
-                  <button
-                    className="rounded border border-primary/25 px-3 py-1.5 hover:bg-soft disabled:opacity-40"
-                    type="button"
-                    disabled={page >= meta.totalPages}
-                    onClick={() => setPage((current) => current + 1)}
-                  >
-                    Siguiente
-                  </button>
+              {!inboxOnly && (
+                <div className="flex items-center justify-between text-sm text-navy">
+                  <span>
+                    {meta.total} fichas · Página {meta.page} de{' '}
+                    {Math.max(meta.totalPages, 1)}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      className="rounded border border-primary/25 px-3 py-1.5 hover:bg-soft disabled:opacity-40"
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage((current) => current - 1)}
+                    >
+                      Anterior
+                    </button>
+                    <button
+                      className="rounded border border-primary/25 px-3 py-1.5 hover:bg-soft disabled:opacity-40"
+                      type="button"
+                      disabled={page >= meta.totalPages}
+                      onClick={() => setPage((current) => current + 1)}
+                    >
+                      Siguiente
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </>
@@ -445,7 +628,17 @@ function ConsultorioPage() {
                   Señales de derivación
                 </span>
               )}
-              {caseFile && !caseFile.archivedAt && (
+              {caseFile?.status === 'SUBMITTED' && (
+                <button
+                  className="rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary hover:bg-soft disabled:opacity-50"
+                  type="button"
+                  disabled={isActivating}
+                  onClick={activateCaseFile}
+                >
+                  {isActivating ? 'Activando…' : 'Activar ficha'}
+                </button>
+              )}
+              {caseFile && caseFile.status !== 'ARCHIVED' && (
                 <button
                   className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                   type="button"
@@ -454,6 +647,26 @@ function ConsultorioPage() {
                 >
                   {isArchiving ? 'Archivando…' : 'Archivar ficha'}
                 </button>
+              )}
+              {caseFile && (
+                <>
+                  <button
+                    className="rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-primary hover:bg-soft disabled:opacity-50"
+                    type="button"
+                    disabled={isExporting}
+                    onClick={exportCaseFile}
+                  >
+                    {isExporting ? 'Exportando…' : 'Exportar ficha'}
+                  </button>
+                  <button
+                    className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={deleteCaseFile}
+                  >
+                    {isDeleting ? 'Suprimiendo…' : 'Suprimir ficha'}
+                  </button>
+                </>
               )}
               <button
                 className="rounded-md border border-primary/30 px-3 py-2 text-sm font-medium text-navy hover:bg-soft"
@@ -465,34 +678,57 @@ function ConsultorioPage() {
             </div>
           </div>
 
+          {!isCreating && (
+            <div className="mb-5 flex flex-wrap items-center gap-3">
+              {caseFile?.consent?.isCurrent &&
+              caseFile.consent.latest?.eventType === 'ACCEPTED' ? (
+                <>
+                  <span className="rounded-full bg-soft px-3 py-1.5 text-sm font-medium text-navy">
+                    Consentimiento v{caseFile.consent.latest.policyVersion} ✓{' '}
+                    {new Date(caseFile.consent.latest.acceptedAt).toLocaleDateString('es-AR')}
+                    {', '}
+                    {caseFile.consent.latest.medium === 'PAPER'
+                      ? 'papel'
+                      : caseFile.consent.latest.medium === 'VERBAL'
+                        ? 'verbal'
+                        : 'digital'}
+                  </span>
+                  {caseFile.consent.latest.policy?.text && (
+                    <details className="relative">
+                      <summary className="w-fit cursor-pointer text-sm font-medium text-primary underline">
+                        Ver texto aceptado
+                      </summary>
+                      <p className="absolute z-10 mt-2 max-h-80 max-w-xl overflow-auto whitespace-pre-wrap rounded-lg border border-soft bg-white p-4 text-sm text-navy/70 shadow-lg">
+                        {caseFile.consent.latest.policy.text}
+                      </p>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <span className="rounded-full bg-soft px-3 py-1.5 text-sm font-medium text-navy">
+                  Sin consentimiento vigente
+                </span>
+              )}
+            </div>
+          )}
+
           {isDirty && (
             <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900" role="status">
               Hay cambios sin guardar.
             </p>
           )}
 
-          {!isCreating && caseFile && (
-            <nav className="mb-5 flex gap-2 overflow-x-auto border-b border-soft pb-2" aria-label="Secciones de la ficha">
-              {sectionTabs.map(({ key, label }) => (
-                <button
-                  className={`shrink-0 rounded-md px-3 py-2 text-sm font-medium ${
-                    activeSection === key
-                      ? 'bg-primary text-white'
-                      : 'text-navy hover:bg-soft'
-                  }`}
-                  type="button"
-                  key={key}
-                  aria-current={activeSection === key ? 'page' : undefined}
-                  onClick={() => selectSection(key)}
-                >
-                  {label}
-                  {key === 'privateCoach' && caseFile.referralSignalsPresent ? ' · !' : ''}
-                </button>
-              ))}
-            </nav>
+          {!isCreating && selectedId && (
+            <CaseFileTabs
+              activeSection={activeSection}
+              caseFile={caseFile}
+              onSelect={selectSection}
+            />
           )}
 
-          {isDetailLoading || draft === null ? (
+          {isDetailLoading ||
+          draft === null ||
+          draftSection !== (isCreating ? 'demographics' : activeSection) ? (
             <p className="rounded-lg border border-soft bg-ivory p-6 text-center text-navy/70">
               {error ? (
                 <button
@@ -515,7 +751,13 @@ function ConsultorioPage() {
                 errors={errors}
                 clients={clients}
                 techniques={techniques}
+                showConsent={isCreating}
               />
+              {manualConsentError && (
+                <p className="text-sm text-red-700" role="alert">
+                  {manualConsentError}
+                </p>
+              )}
               {Object.keys(errors).length > 0 && (
                 <p className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
                   {errors._form ?? 'Revisa los campos indicados antes de guardar.'}

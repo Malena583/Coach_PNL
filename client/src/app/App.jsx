@@ -11,10 +11,13 @@ import PublicLayout from '../layouts/PublicLayout.jsx';
 import LoginPage from '../features/auth/LoginPage.jsx';
 import RegisterPage from '../features/auth/RegisterPage.jsx';
 import RequireAdmin from '../features/auth/RequireAdmin.jsx';
+import RequireClient from '../features/auth/RequireClient.jsx';
 import AdminHomePage from '../features/admin/AdminHomePage.jsx';
 import AdminSectionPage from '../features/admin/AdminSectionPage.jsx';
 import NotFoundPage from '../features/NotFoundPage.jsx';
 import ConsultorioPage from '../features/consultorio/ConsultorioPage.jsx';
+import MyCaseFilePage from '../features/consultorio/MyCaseFilePage.jsx';
+import PrivacyPolicyPage from '../features/consultorio/PrivacyPolicyPage.jsx';
 import ContentCrudPage from '../components/crud/ContentCrudPage.jsx';
 import PublicContentListPage from '../components/crud/PublicContentListPage.jsx';
 import PublicContentDetailPage from '../components/crud/PublicContentDetailPage.jsx';
@@ -36,6 +39,12 @@ function App() {
         <Route element={<PublicLayout />}>
           <Route path={authRoutePaths.login} element={<LoginPage />} />
           <Route path={authRoutePaths.register} element={<RegisterPage />} />
+          <Route element={<RequireClient />}>
+            <Route
+              path={routePaths.clientCaseFile.slice(1)}
+              element={<MyCaseFilePage />}
+            />
+          </Route>
           {publicRoutePaths.map((route) => {
             const config = contentConfigs.find(
               (contentConfig) => contentConfig.publicPath === `/${route.path}`,
@@ -82,6 +91,8 @@ function App() {
                       <AdminHomePage />
                     ) : route.path === routePaths.adminConsultorio ? (
                       <ConsultorioPage />
+                    ) : route.path === routePaths.adminPrivacy ? (
+                      <PrivacyPolicyPage />
                     ) : config ? (
                       <ContentCrudPage config={config} />
                     ) : (

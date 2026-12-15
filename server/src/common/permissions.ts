@@ -52,6 +52,16 @@ export type Permission =
   | 'casefile:create'
   | 'casefile:update'
   | 'casefile:archive'
+  | 'casefile:delete'
+  | 'casefile:read_own'
+  | 'casefile:update_own'
+  | 'casefile:consent_own'
+  | 'casefile:submit_own'
+  | 'casefile:revoke_own'
+  | 'casefile:request_erasure_own'
+  | 'privacy-policy:read'
+  | 'privacy-policy:read_active'
+  | 'privacy-policy:create'
   | 'user:read'
   | 'user:update'
   | 'profile:read_own'
@@ -101,6 +111,10 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'casefile:create',
     'casefile:update',
     'casefile:archive',
+    'casefile:delete',
+    'privacy-policy:read',
+    'privacy-policy:read_active',
+    'privacy-policy:create',
     'user:read',
     'user:update',
     'profile:read_own',
@@ -121,6 +135,13 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'consultation:create',
     'consultation:read_own',
     'consultation:update_own',
+    'casefile:read_own',
+    'casefile:update_own',
+    'casefile:consent_own',
+    'casefile:submit_own',
+    'casefile:revoke_own',
+    'casefile:request_erasure_own',
+    'privacy-policy:read_active',
     'profile:read_own',
     'profile:update_own',
   ],

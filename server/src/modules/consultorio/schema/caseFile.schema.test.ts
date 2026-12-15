@@ -1,31 +1,37 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  caseFileCreateSchema,
   caseFileDemographicsSchema,
+  consentAcceptanceSchema,
   demandSchema,
   sessionsSchema,
 } from './caseFile.schema';
 
 const adultCaseFile = {
-  userId: '',
   name: 'Persona de prueba',
   birthDate: '1990-05-04',
   contact: '555-0100',
   occupation: 'Ocupación de prueba',
   startDate: '2026-01-02',
   referredBy: 'Consulta directa',
-  consentAcceptedAt: new Date().toISOString(),
   guardianName: '',
   guardianConsent: false,
   frequency: 'Semanal',
   sessionDuration: 60,
   fee: 100,
   currency: 'pyg',
-  status: 'ACTIVE',
+  consentMedium: 'PAPER',
 };
 
 test('demographics requires guardian identity and consent for minors', async () => {
-  await caseFileDemographicsSchema.validate(adultCaseFile);
+  const normalized = await caseFileDemographicsSchema.validate(adultCaseFile);
+  assert.equal(normalized.currency, 'PYG');
+  const withDefaultCurrency = await caseFileDemographicsSchema.validate({
+    ...adultCaseFile,
+    currency: undefined,
+  });
+  assert.equal(withDefaultCurrency.currency, 'ARS');
   await assert.rejects(
     caseFileDemographicsSchema.validate({
       ...adultCaseFile,
@@ -44,6 +50,29 @@ test('demographics requires guardian identity and consent for minors', async () 
     }),
     /consentimiento del tutor es obligatorio/,
   );
+});
+
+test('manual case files require a consent medium and never accept client timestamps', async () => {
+  await assert.rejects(
+    caseFileCreateSchema.validate({
+      ...adultCaseFile,
+      consentMedium: undefined,
+      consentAcceptedAt: '2026-03-01T10:00:00.000Z',
+    }),
+  );
+  const created = await caseFileCreateSchema.validate({
+    ...adultCaseFile,
+    consentAcceptedAt: '2026-03-01T10:00:00.000Z',
+  });
+  assert.equal(created.consentMedium, 'PAPER');
+  assert.equal('consentAcceptedAt' in created, false);
+  await assert.rejects(
+    consentAcceptanceSchema.validate({ accepted: false }),
+    /Debes aceptar la política de privacidad/,
+  );
+  assert.equal(await consentAcceptanceSchema.validate({ accepted: true }).then(
+    ({ accepted }) => accepted,
+  ), true);
 });
 
 test('private case sections reject HTML and enforce goal checks and unique sessions', async () => {

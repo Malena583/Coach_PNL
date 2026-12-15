@@ -13,7 +13,14 @@ export class CaseFileAudit {
   actorUserId!: string;
 
   @Column({ type: 'varchar', length: 16 })
-  action!: 'READ' | 'CREATE' | 'UPDATE' | 'ARCHIVE';
+  action!:
+    | 'READ'
+    | 'CREATE'
+    | 'UPDATE'
+    | 'ARCHIVE'
+    | 'CONSENT'
+    | 'SUBMIT'
+    | 'REVOKE';
 
   @Column({ type: 'varchar', length: 32, nullable: true })
   section!: string | null;

@@ -41,6 +41,21 @@ const dateOnly = yup
     );
   });
 
+const optionalDate = dateOnly
+  .transform((value, originalValue) =>
+    originalValue === '' ? null : value,
+  )
+  .nullable()
+  .optional();
+
+const optionalNumber = yup
+  .number()
+  .transform((value, originalValue) =>
+    originalValue === '' || originalValue === null ? null : value,
+  )
+  .nullable()
+  .optional();
+
 function isMinor(birthDate) {
   const [year, month, day] = birthDate.split('-').map(Number);
   const today = new Date();
@@ -54,7 +69,7 @@ function isMinor(birthDate) {
 
 export const demographicsSchema = yup
   .object({
-    userId: yup
+    clientUserId: yup
       .string()
       .transform((value, originalValue) =>
         originalValue === '' ? null : value,
@@ -69,10 +84,6 @@ export const demographicsSchema = yup
     occupation: plainText(300).min(1, 'La ocupación es obligatoria'),
     startDate: dateOnly.required('La fecha de inicio es obligatoria'),
     referredBy: plainText(500).min(1, 'Indica quién derivó o si fue consulta directa'),
-    consentAcceptedAt: yup
-      .date()
-      .typeError('Registra la fecha de consentimiento')
-      .required('El consentimiento es obligatorio'),
     guardianName: optionalText(180),
     guardianConsent: yup.boolean().nullable().optional(),
     frequency: plainText(120).min(1, 'La frecuencia es obligatoria'),
@@ -83,8 +94,8 @@ export const demographicsSchema = yup
       .trim()
       .uppercase()
       .matches(/^[A-Z]{3}$/, 'Indica una moneda de tres letras')
+      .default('ARS')
       .required(),
-    status: yup.string().oneOf(['ACTIVE', 'CLOSED']).required(),
   })
   .noUnknown()
   .test('minor-guardian', function validateGuardian(value) {
@@ -103,6 +114,79 @@ export const demographicsSchema = yup
     }
     return true;
   });
+
+export const privacyPolicySchema = yup
+  .object({
+    text: plainText(20000).min(1),
+    requiresReconsent: yup.boolean().required(),
+  })
+  .noUnknown();
+
+export const consentAcceptanceSchema = yup
+  .object({
+    accepted: yup
+      .boolean()
+      .oneOf([true], 'Debes aceptar la política de privacidad')
+      .required(),
+  })
+  .noUnknown();
+
+export const clientDraftSchema = yup
+  .object({
+    name: optionalText(180),
+    birthDate: optionalDate,
+    contact: optionalText(500),
+    occupation: optionalText(300),
+    startDate: optionalDate,
+    referredBy: optionalText(500),
+    guardianName: optionalText(180),
+    guardianConsent: yup.boolean().nullable().optional(),
+    frequency: optionalText(120),
+    sessionDuration: optionalNumber.integer().min(1).max(480),
+    fee: optionalNumber.min(0).max(99999999.99),
+    currency: yup
+      .string()
+      .trim()
+      .uppercase()
+      .transform((value, originalValue) =>
+        originalValue === '' ? null : value,
+      )
+      .matches(/^[A-Z]{3}$/, 'Indica una moneda de tres letras')
+      .nullable()
+      .optional(),
+    demand: yup
+      .object({
+        demand: optionalText(),
+        presentState: optionalText(),
+        desiredState: optionalText(),
+        objective: optionalText(),
+        checks: yup
+          .object({
+            positive: yup.boolean().optional(),
+            verifiable: yup.boolean().optional(),
+            underControl: yup.boolean().optional(),
+            ecological: yup.boolean().optional(),
+          })
+          .noUnknown()
+          .optional(),
+        evidence: optionalText(),
+      })
+      .noUnknown()
+      .optional()
+      .default(undefined),
+    history: yup
+      .object({
+        context: optionalText(),
+        previousAttempts: optionalText(),
+        previousTherapies: optionalText(),
+        resources: optionalText(),
+        strengths: optionalText(),
+      })
+      .noUnknown()
+      .optional()
+      .default(undefined),
+  })
+  .noUnknown();
 
 const sectionText = plainText();
 
@@ -216,21 +300,20 @@ export const sectionSchemas = {
 
 export const emptySections = {
   demographics: {
-    userId: '',
+    clientUserId: '',
     name: '',
     birthDate: '',
     contact: '',
     occupation: '',
     startDate: new Date().toISOString().slice(0, 10),
     referredBy: '',
-    consentAcceptedAt: new Date().toISOString().slice(0, 16),
     guardianName: '',
     guardianConsent: false,
     frequency: '',
     sessionDuration: 60,
     fee: '0',
-    currency: 'PYG',
-    status: 'ACTIVE',
+    currency: 'ARS',
+    consentMedium: '',
   },
   demand: {
     demand: '',
