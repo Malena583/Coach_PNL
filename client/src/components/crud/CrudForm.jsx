@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as yup from 'yup';
 import BlockEditor from './BlockEditor.jsx';
 import RemoteSelectField from './RemoteSelectField.jsx';
@@ -6,7 +6,13 @@ import AudioUploadField from '../../features/music/AudioUploadField.jsx';
 import MusicMediaField from '../../features/music/MusicMediaField.jsx';
 import ImageUploadField from './ImageUploadField.jsx';
 
-function CrudForm({ config, initialValue, onSubmit, onCancel }) {
+function CrudForm({
+  config,
+  initialValue,
+  onSubmit,
+  onCancel,
+  onBusyChange,
+}) {
   const [values, setValues] = useState(() =>
     Object.fromEntries(
       config.fields.map((field) => [
@@ -19,6 +25,48 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const scrollBodyRef = useRef(null);
+  const fieldRefs = useRef(new Map());
+  const activeUploads = useRef(new Set());
+  const focusFirstError = useRef(false);
+  const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusFirstError.current) return;
+    focusFirstError.current = false;
+
+    const firstInvalidField = config.fields.find(
+      (field) => field.type !== 'hidden' && errors[field.name],
+    );
+    const fieldElement = firstInvalidField
+      ? fieldRefs.current.get(firstInvalidField.name)
+      : null;
+    const control = fieldElement?.querySelector(
+      'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    const scrollBody = scrollBodyRef.current;
+    if (!control || !fieldElement || !scrollBody) return;
+
+    control.focus({ preventScroll: true });
+    const bodyBounds = scrollBody.getBoundingClientRect();
+    const fieldBounds = fieldElement.getBoundingClientRect();
+    if (fieldBounds.top < bodyBounds.top) {
+      scrollBody.scrollTop += fieldBounds.top - bodyBounds.top;
+    } else if (fieldBounds.bottom > bodyBounds.bottom) {
+      scrollBody.scrollTop += fieldBounds.bottom - bodyBounds.bottom;
+    }
+  }, [config.fields, errors]);
+
+  function reportUploadBusy(fieldName, isBusy) {
+    if (isBusy) {
+      activeUploads.current.add(fieldName);
+    } else {
+      activeUploads.current.delete(fieldName);
+    }
+    onBusyChange?.(
+      isSubmittingRef.current || activeUploads.current.size > 0,
+    );
+  }
 
   function updateField(name, value) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -29,7 +77,9 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
     event.preventDefault();
     setErrors({});
     setMessage('');
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
+    onBusyChange?.(true);
     try {
       const validated = await config.schema.validate(values, {
         abortEarly: false,
@@ -38,12 +88,15 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
       await onSubmit(validated);
     } catch (error) {
       if (error instanceof yup.ValidationError) {
-        setErrors(
-          (error.inner.length ? error.inner : [error]).reduce((result, issue) => {
+        const validationErrors = (error.inner.length ? error.inner : [error]).reduce(
+          (result, issue) => {
             if (issue.path) result[issue.path.split('.')[0]] = issue.message;
             return result;
-          }, {}),
+          },
+          {},
         );
+        focusFirstError.current = true;
+        setErrors(validationErrors);
       } else {
         const apiError = error.response?.data?.error;
         const details = Array.isArray(apiError?.details)
@@ -55,6 +108,7 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
             )
           : [];
         if (details.length) {
+          focusFirstError.current = true;
           setErrors(
             details.reduce((result, detail) => {
               const fieldName = detail.field.split('.')[0];
@@ -70,7 +124,9 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
         }
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
+      onBusyChange?.(activeUploads.current.size > 0);
     }
   }
 
@@ -114,6 +170,7 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
       return (
         <AudioUploadField
           field={field}
+          onBusyChange={(isBusy) => reportUploadBusy(field.name, isBusy)}
           onUploaded={(url, fileName, publicId) => {
             updateField(field.targetField, url);
             if (field.publicIdField) {
@@ -132,6 +189,7 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
           field={field}
           value={value}
           initialType={initialValue?.[field.typeField]}
+          onBusyChange={(isBusy) => reportUploadBusy(field.name, isBusy)}
           onUploaded={(url, publicId, assetToken) => {
             updateField(field.name, url);
             updateField(field.publicIdField, publicId);
@@ -234,32 +292,52 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
   }
 
   return (
-    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
-      {config.fields.map((field) =>
-        field.type === 'hidden' ? (
-          <div key={field.name}>{renderField(field)}</div>
-        ) : (
-        <div key={field.name}>
-          <label
-            className="mb-1 block text-sm font-medium text-navy"
-            htmlFor={field.type === 'steps' ? undefined : field.name}
-          >
-            {field.label}
-          </label>
-          {renderField(field)}
-          {errors[field.name] && field.type !== 'steps' && (
-            <p className="mt-1 text-sm text-red-700" role="alert">
-              {errors[field.name]}
+    <form
+      className="flex min-h-0 flex-1 flex-col"
+      noValidate
+      onSubmit={handleSubmit}
+    >
+      <div
+        ref={scrollBodyRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+        <div className="space-y-5">
+          {config.fields.map((field) =>
+            field.type === 'hidden' ? (
+              <div key={field.name}>{renderField(field)}</div>
+            ) : (
+              <div
+                key={field.name}
+                ref={(element) => {
+                  if (element) fieldRefs.current.set(field.name, element);
+                  else fieldRefs.current.delete(field.name);
+                }}
+              >
+                <label
+                  className="mb-1 block text-sm font-medium text-navy"
+                  htmlFor={field.type === 'steps' ? undefined : field.name}
+                >
+                  {field.label}
+                </label>
+                {renderField(field)}
+                {errors[field.name] && field.type !== 'steps' && (
+                  <p className="mt-1 text-sm text-red-700" role="alert">
+                    {errors[field.name]}
+                  </p>
+                )}
+              </div>
+            ),
+          )}
+          {message && (
+            <p
+              className="rounded-md bg-red-50 p-3 text-sm text-red-800"
+              role="alert"
+            >
+              {message}
             </p>
           )}
         </div>
-        ),
-      )}
-      {message && (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
-          {message}
-        </p>
-      )}
+      </div>
       <div className="flex flex-col-reverse justify-end gap-3 border-t border-soft pt-4 sm:flex-row">
         <button
           className="rounded-md border border-primary/30 px-4 py-2 text-sm font-medium text-navy hover:bg-soft"

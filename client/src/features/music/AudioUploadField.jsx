@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import http from '../../api/http.js';
 
-function AudioUploadField({ field, onUploaded, baseClass }) {
+function AudioUploadField({ field, onUploaded, onBusyChange, baseClass }) {
   const [config, setConfig] = useState(null);
   const [error, setError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -44,6 +44,7 @@ function AudioUploadField({ field, onUploaded, baseClass }) {
     }
 
     setIsUploading(true);
+    onBusyChange?.(true);
     try {
       const { data } = await http.post(field.uploadEndpoint, file, {
         headers: { 'Content-Type': file.type },
@@ -56,6 +57,7 @@ function AudioUploadField({ field, onUploaded, baseClass }) {
       );
     } finally {
       setIsUploading(false);
+      onBusyChange?.(false);
       event.target.value = '';
     }
   }

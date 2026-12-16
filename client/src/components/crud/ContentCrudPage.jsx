@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import http from '../../api/http.js';
 import CrudForm from './CrudForm.jsx';
 import RemoteSelectField from './RemoteSelectField.jsx';
+import Modal from '../ui/Modal.jsx';
 
 function displayValue(key, value) {
   if (key === 'status') return value === 'PUBLISHED' ? 'Publicado' : 'Borrador';
@@ -34,9 +35,16 @@ function ContentCrudPage({ config }) {
   const [isCreating, setIsCreating] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
+  const [isFormBusy, setIsFormBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const requestSequence = useRef(0);
+
+  function closeForm() {
+    setSelected(null);
+    setIsCreating(false);
+    setIsFormBusy(false);
+  }
 
   const load = useCallback(async () => {
     const requestId = ++requestSequence.current;
@@ -80,8 +88,7 @@ function ContentCrudPage({ config }) {
         await http.post(`${config.apiEndpoint}/admin`, values);
         setNotice('Contenido creado como borrador.');
       }
-      setSelected(null);
-      setIsCreating(false);
+      closeForm();
       await load();
     } finally {
       setIsMutating(false);
@@ -382,39 +389,24 @@ function ContentCrudPage({ config }) {
       )}
 
       {(isCreating || selected) && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy/50 p-4 sm:items-center"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !isMutating) {
-              setIsCreating(false);
-              setSelected(null);
-            }
-          }}
+        <Modal
+          title={
+            selected
+              ? `Editar ${selected.title}`
+              : `Crear ${config.title.toLowerCase()}`
+          }
+          onClose={closeForm}
+          closeDisabled={isMutating || isFormBusy}
+          backdropCloseDisabled={isMutating}
         >
-          <section
-            className="my-4 w-full max-w-2xl rounded-xl bg-white p-5 shadow-xl sm:p-7"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="crud-form-title"
-          >
-            <h2
-              className="mb-5 font-serif text-2xl font-semibold text-navy"
-              id="crud-form-title"
-            >
-              {selected ? `Editar ${selected.title}` : `Crear ${config.title.toLowerCase()}`}
-            </h2>
-            <CrudForm
-              config={config}
-              initialValue={selected}
-              onSubmit={save}
-              onCancel={() => {
-                setSelected(null);
-                setIsCreating(false);
-              }}
-            />
-          </section>
-        </div>
+          <CrudForm
+            config={config}
+            initialValue={selected}
+            onSubmit={save}
+            onCancel={closeForm}
+            onBusyChange={setIsFormBusy}
+          />
+        </Modal>
       )}
     </section>
   );

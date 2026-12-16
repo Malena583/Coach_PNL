@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Menu, X } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { adminRouteGroups } from '../../app/routeConfig.js';
+import { lockScroll } from '../ui/scrollLock.js';
 
 function AdminSidebar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -9,10 +10,11 @@ function AdminSidebar() {
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    const trigger = triggerRef.current;
+    const releaseScroll = lockScroll(document.body);
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setIsOpen(false);
-        triggerRef.current?.focus();
       } else if (event.key === 'Tab') {
         const dialog = document.getElementById('admin-mobile-sidebar');
         const focusable = dialog?.querySelectorAll(
@@ -21,10 +23,17 @@ function AdminSidebar() {
         if (!focusable?.length) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        const focusIsOutside = !dialog?.contains(document.activeElement);
+        if (
+          event.shiftKey &&
+          (document.activeElement === first || focusIsOutside)
+        ) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (
+          !event.shiftKey &&
+          (document.activeElement === last || focusIsOutside)
+        ) {
           event.preventDefault();
           first.focus();
         }
@@ -34,7 +43,11 @@ function AdminSidebar() {
     document
       .querySelector('#admin-mobile-sidebar button[aria-label="Cerrar navegación"]')
       ?.focus();
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      releaseScroll();
+      if (trigger?.isConnected) trigger.focus();
+    };
   }, [isOpen]);
 
   function closeDrawer() {

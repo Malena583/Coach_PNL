@@ -7,6 +7,7 @@ function ImageUploadField({
   value,
   initialType,
   onUploaded,
+  onBusyChange,
   baseClass,
 }) {
   const [config, setConfig] = useState(null);
@@ -52,6 +53,7 @@ function ImageUploadField({
     }
 
     setIsUploading(true);
+    onBusyChange?.(true);
     try {
       const { data } = await http.post(field.uploadEndpoint, file, {
         headers: { 'Content-Type': file.type || 'application/octet-stream' },
@@ -70,6 +72,7 @@ function ImageUploadField({
       );
     } finally {
       setIsUploading(false);
+      onBusyChange?.(false);
       event.target.value = '';
     }
   }
