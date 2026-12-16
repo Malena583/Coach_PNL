@@ -17,10 +17,13 @@ import {
 export const routePaths = {
   publicTechniques: '/tecnicas',
   publicMusic: '/musica',
+  publicMockups: '/maquetas',
   techniqueDetail: 'tecnicas/:slug',
+  mockupDetail: 'maquetas/:slug',
   clientCaseFile: '/mi-ficha',
   adminTechniques: '/admin/tecnicas',
   adminMusic: '/admin/musica',
+  adminMockups: '/admin/maquetas',
   adminConsultorio: '/admin/consultorio',
   adminPrivacy: '/admin/privacidad',
 };

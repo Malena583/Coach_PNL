@@ -48,7 +48,7 @@ function AudioUploadField({ field, onUploaded, baseClass }) {
       const { data } = await http.post(field.uploadEndpoint, file, {
         headers: { 'Content-Type': file.type },
       });
-      onUploaded(data.data.url, file.name);
+      onUploaded(data.data.url, file.name, data.data.publicId);
     } catch (requestError) {
       setError(
         requestError.response?.data?.error?.message ??

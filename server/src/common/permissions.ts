@@ -16,6 +16,11 @@ export type Permission =
   | 'music:manage'
   | 'music:update'
   | 'music:delete'
+  | 'mockup:create'
+  | 'mockup:read'
+  | 'mockup:manage'
+  | 'mockup:update'
+  | 'mockup:delete'
   | 'model:create'
   | 'model:read'
   | 'model:update'
@@ -80,6 +85,11 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'music:manage',
     'music:update',
     'music:delete',
+    'mockup:create',
+    'mockup:read',
+    'mockup:manage',
+    'mockup:update',
+    'mockup:delete',
     'model:create',
     'model:read',
     'model:update',
@@ -125,6 +135,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
   CLIENT: [
     'technique:read',
     'music:read',
+    'mockup:read',
     'model:read',
     'game:read',
     'library:read',

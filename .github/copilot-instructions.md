@@ -39,6 +39,10 @@ Interfaz y mensajes en español.
 ## Modelo base
 Todo contenido: `id (uuid)`, `slug`, `status (DRAFT|PUBLISHED)`, `order`, `createdAt`, `updatedAt`, `deletedAt`.
 
+## Almacenamiento de archivos
+- La base de datos guarda solo texto y URLs, nunca archivos ni base64.
+- Los archivos propios se suben a Cloudinary; en la base de datos se guardan la URL y el `publicId`.
+
 ## Seguridad
 - Contraseñas con argon2 o bcrypt.
 - Access token corto y refresh token rotativo en cookie httpOnly.

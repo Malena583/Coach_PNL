@@ -18,7 +18,11 @@ import {
   updateMusicCategorySchema,
   updateMusicTrackSchema,
 } from './schema/music.schema';
-import { cloudinaryAudioConfig, uploadMusicAudio } from './service/cloudinaryUpload';
+import { deleteCloudinaryAsset } from '../../common/cloudinary/assetUpload';
+import {
+  cloudinaryAudioConfig,
+  uploadMusicAudio,
+} from './service/cloudinaryUpload';
 import { resolveMusicPlayerUrl } from './musicUrl';
 
 const permissions = {
@@ -57,6 +61,9 @@ const musicModule = createContentModule<MusicTrack>({
       const player = resolveMusicPlayerUrl(input.url);
       prepared.provider = player.provider;
       prepared.embedUrl = player.embedUrl;
+      if (player.provider !== 'UPLOAD') {
+        prepared.audioPublicId = null;
+      }
     }
     if (input.categoryId) {
       const category = await dataSource
@@ -78,6 +85,19 @@ const musicModule = createContentModule<MusicTrack>({
   },
   createSchema: createMusicTrackSchema,
   updateSchema: updateMusicTrackSchema,
+  afterUpdate: async (previous, updated) => {
+    if (
+      previous.audioPublicId &&
+      previous.audioPublicId !== updated.audioPublicId
+    ) {
+      await deletePreviousMusicAsset(previous.audioPublicId);
+    }
+  },
+  afterDelete: async (deleted) => {
+    if (deleted.audioPublicId) {
+      await deletePreviousMusicAsset(deleted.audioPublicId);
+    }
+  },
   permissions,
 });
 
@@ -92,11 +112,7 @@ router.post(
     sendSuccess(response, resolveMusicPlayerUrl(request.body.url));
   },
 );
-router.get(
-  '/admin/upload-config',
-  authenticate,
-  authorize('music:create'),
-  (_request, response) => {
+router.get('/admin/upload-config', authenticate, authorize('music:create'), (_request, response) => {
     const configured = Boolean(
       env.CLOUDINARY_CLOUD_NAME &&
         env.CLOUDINARY_API_KEY &&
@@ -107,8 +123,7 @@ router.get(
       mimeTypes: cloudinaryAudioConfig.mimeTypes,
       maxFileSizeBytes: cloudinaryAudioConfig.maxFileSizeBytes,
     });
-  },
-);
+});
 router.post(
   '/admin/upload',
   authenticate,
@@ -124,7 +139,11 @@ router.post(
         throw new HttpError(400, 'INVALID_AUDIO_UPLOAD', 'Envía un archivo de audio');
       }
       const result = await uploadMusicAudio(request.body, mimeType);
-      sendSuccess(response, result, 201);
+      sendSuccess(
+        response,
+        { url: result.url, provider: result.provider, publicId: result.publicId },
+        201,
+      );
     } catch (error: unknown) {
       next(error);
     }
@@ -133,3 +152,16 @@ router.post(
 router.use(musicModule.router);
 
 export const contentModule = { path: '/api/music', router };
+
+async function deletePreviousMusicAsset(publicId: string): Promise<void> {
+  try {
+    await deleteCloudinaryAsset(publicId, 'video');
+  } catch (error: unknown) {
+    console.error('Cloudinary music asset cleanup failed', {
+      code:
+        typeof error === 'object' && error !== null && 'code' in error
+          ? error.code
+          : 'CLOUDINARY_DELETE_FAILED',
+    });
+  }
+}

@@ -47,6 +47,9 @@ export class MusicTrack extends ContentBase {
   @Column({ name: 'embed_url', type: 'text' })
   embedUrl!: string;
 
+  @Column({ name: 'audio_public_id', type: 'varchar', length: 255, nullable: true })
+  audioPublicId!: string | null;
+
   @Column({ type: 'varchar', length: 16 })
   provider!: MusicProvider;
 

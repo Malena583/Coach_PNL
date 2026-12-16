@@ -16,7 +16,7 @@ app.use(cookieParser());
 app.use((_request, response, next) => {
   response.setHeader(
     'Content-Security-Policy',
-    "frame-src 'self' https://open.spotify.com https://www.youtube-nocookie.com https://w.soundcloud.com",
+    "frame-src 'self' https://open.spotify.com https://www.youtube-nocookie.com https://w.soundcloud.com; img-src 'self' data: https://res.cloudinary.com",
   );
   next();
 });

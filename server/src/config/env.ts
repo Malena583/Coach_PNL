@@ -95,6 +95,83 @@ const envSchema = yup.object({
     .min(1)
     .max(100 * 1024 * 1024)
     .default(20 * 1024 * 1024),
+  CLOUDINARY_IMAGE_FOLDER: yup
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .default('coachpnl/images'),
+  CLOUDINARY_IMAGE_MIME_TYPES: yup
+    .string()
+    .default('image/png,image/jpeg,image/webp')
+    .test(
+      'image-mime-types',
+      'contiene un tipo MIME de imagen no permitido',
+      (value) =>
+        Boolean(
+          value &&
+            value
+              .split(',')
+              .map((type) => type.trim())
+              .every((type) =>
+                ['image/png', 'image/jpeg', 'image/webp'].includes(type),
+              ),
+        ),
+    ),
+  CLOUDINARY_IMAGE_MAX_UPLOAD_SIZE_BYTES: yup
+    .number()
+    .typeError('debe ser un número')
+    .integer()
+    .min(1)
+    .max(100 * 1024 * 1024)
+    .default(5 * 1024 * 1024),
+  CLOUDINARY_SVG_FOLDER: yup
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .default('coachpnl/svg'),
+  CLOUDINARY_SVG_MIME_TYPES: yup
+    .string()
+    .default('image/svg+xml')
+    .oneOf(['image/svg+xml']),
+  CLOUDINARY_SVG_MAX_UPLOAD_SIZE_BYTES: yup
+    .number()
+    .typeError('debe ser un número')
+    .integer()
+    .min(1)
+    .max(100 * 1024 * 1024)
+    .default(1024 * 1024),
+  CLOUDINARY_COVER_FOLDER: yup
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .default('coachpnl/covers'),
+  CLOUDINARY_COVER_MIME_TYPES: yup
+    .string()
+    .default('image/png,image/jpeg,image/webp')
+    .test(
+      'cover-mime-types',
+      'contiene un tipo MIME de portada no permitido',
+      (value) =>
+        Boolean(
+          value &&
+            value
+              .split(',')
+              .map((type) => type.trim())
+              .every((type) =>
+                ['image/png', 'image/jpeg', 'image/webp'].includes(type),
+              ),
+        ),
+    ),
+  CLOUDINARY_COVER_MAX_UPLOAD_SIZE_BYTES: yup
+    .number()
+    .typeError('debe ser un número')
+    .integer()
+    .min(1)
+    .max(100 * 1024 * 1024)
+    .default(5 * 1024 * 1024),
   ADMIN_EMAIL: yup
     .string()
     .transform((value) => (value === '' ? undefined : value))

@@ -4,6 +4,7 @@ import BlockEditor from './BlockEditor.jsx';
 import RemoteSelectField from './RemoteSelectField.jsx';
 import AudioUploadField from '../../features/music/AudioUploadField.jsx';
 import MusicMediaField from '../../features/music/MusicMediaField.jsx';
+import ImageUploadField from './ImageUploadField.jsx';
 
 function CrudForm({ config, initialValue, onSubmit, onCancel }) {
   const [values, setValues] = useState(() =>
@@ -44,10 +45,29 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
           }, {}),
         );
       } else {
-        setMessage(
-          error.response?.data?.error?.message ??
-            'No se pudo guardar. Inténtalo nuevamente.',
-        );
+        const apiError = error.response?.data?.error;
+        const details = Array.isArray(apiError?.details)
+          ? apiError.details.filter(
+              (detail) =>
+                detail &&
+                typeof detail.field === 'string' &&
+                typeof detail.message === 'string',
+            )
+          : [];
+        if (details.length) {
+          setErrors(
+            details.reduce((result, detail) => {
+              const fieldName = detail.field.split('.')[0];
+              result[fieldName] = detail.message;
+              return result;
+            }, {}),
+          );
+          setMessage([...new Set(details.map((detail) => detail.message))].join(' '));
+        } else {
+          setMessage(
+            apiError?.message ?? 'No se pudo guardar. Inténtalo nuevamente.',
+          );
+        }
       }
     } finally {
       setIsSubmitting(false);
@@ -94,13 +114,36 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
       return (
         <AudioUploadField
           field={field}
-          onUploaded={(url, fileName) => {
+          onUploaded={(url, fileName, publicId) => {
             updateField(field.targetField, url);
+            if (field.publicIdField) {
+              updateField(field.publicIdField, publicId);
+            }
             updateField(field.name, fileName);
           }}
           baseClass={baseClass}
         />
       );
+    }
+
+    if (field.type === 'image-upload') {
+      return (
+        <ImageUploadField
+          field={field}
+          value={value}
+          initialType={initialValue?.[field.typeField]}
+          onUploaded={(url, publicId, assetToken) => {
+            updateField(field.name, url);
+            updateField(field.publicIdField, publicId);
+            updateField(field.assetTokenField, assetToken);
+          }}
+          baseClass={baseClass}
+        />
+      );
+    }
+
+    if (field.type === 'hidden') {
+      return <input id={field.name} type="hidden" value={value} readOnly />;
     }
 
     if (field.type === 'steps') {
@@ -190,7 +233,10 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
 
   return (
     <form className="space-y-5" noValidate onSubmit={handleSubmit}>
-      {config.fields.map((field) => (
+      {config.fields.map((field) =>
+        field.type === 'hidden' ? (
+          <div key={field.name}>{renderField(field)}</div>
+        ) : (
         <div key={field.name}>
           <label
             className="mb-1 block text-sm font-medium text-navy"
@@ -205,7 +251,8 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
             </p>
           )}
         </div>
-      ))}
+        ),
+      )}
       {message && (
         <p className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
           {message}

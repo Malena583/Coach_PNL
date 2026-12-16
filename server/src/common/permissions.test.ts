@@ -25,6 +25,21 @@ test('music CRUD permissions are read-only for CLIENT and manageable by ADMIN', 
   assert.equal(hasPermission(UserRole.CLIENT, 'music:read'), true);
 });
 
+test('mockup CRUD permissions are read-only for CLIENT and manageable by ADMIN', () => {
+  assert.equal(hasPermission(UserRole.ADMIN, 'mockup:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'mockup:manage'), false);
+  for (const permission of [
+    'mockup:create',
+    'mockup:update',
+    'mockup:delete',
+  ] as const) {
+    assert.equal(hasPermission(UserRole.ADMIN, permission), true);
+    assert.equal(hasPermission(UserRole.CLIENT, permission), false);
+  }
+  assert.equal(hasPermission(UserRole.ADMIN, 'mockup:read'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'mockup:read'), true);
+});
+
 test('CLIENT permissions distinguish own appointments from all appointments', () => {
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read_own'), true);
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read'), false);

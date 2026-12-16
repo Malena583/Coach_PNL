@@ -57,7 +57,12 @@ export const musicTrackCrudConfig = {
       label: 'O subir audio propio',
       type: 'audio-upload',
       targetField: 'url',
+      publicIdField: 'audioPublicId',
       uploadEndpoint: '/music/admin/upload',
+    },
+    {
+      name: 'audioPublicId',
+      type: 'hidden',
     },
     {
       name: 'notes',
@@ -79,6 +84,7 @@ export const musicTrackCrudConfig = {
     author: yup.string().trim().min(1).max(180).required('El autor es obligatorio'),
     categoryId: yup.string().uuid().required('Selecciona una categoría'),
     url: yup.string().trim().url().required('Pega un enlace o sube un audio'),
+    audioPublicId: yup.string().trim().max(255).nullable().optional(),
     notes: yup.string().trim().max(2000).optional(),
     techniqueIds: yup.array().of(yup.string().uuid()).max(30).optional(),
     audioUpload: yup.string().optional(),

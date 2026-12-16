@@ -50,6 +50,15 @@ export interface ContentServiceConfig<TEntity extends ContentBase> {
   requiredPublicRelations?: readonly string[];
   relationIdFields?: Readonly<Record<string, string>>;
   prepareInput?: (input: Partial<TEntity>) => Partial<TEntity> | Promise<Partial<TEntity>>;
+  prepareUpdateInput?: (
+    previous: TEntity,
+    input: Partial<TEntity>,
+  ) => Partial<TEntity> | Promise<Partial<TEntity>>;
+  afterUpdate?: (
+    previous: TEntity,
+    updated: TEntity,
+  ) => Promise<void>;
+  afterDelete?: (deleted: TEntity) => Promise<void>;
 }
 
 export class ContentService<TEntity extends ContentBase> {
@@ -132,20 +141,29 @@ export class ContentService<TEntity extends ContentBase> {
 
   async update(id: string, input: Partial<TEntity>): Promise<TEntity> {
     const content = await this.getAdminById(id);
-    const preparedInput = await this.prepareInput(input);
+    const previous = { ...content };
+    const preparedInput = this.config.prepareUpdateInput
+      ? await this.prepareRelations(
+          await this.config.prepareUpdateInput(previous, input),
+        )
+      : await this.prepareInput(input);
     const slugSource = this.config.slugSource(preparedInput);
     const slug = slugSource
       ? await this.makeUniqueSlug(slugSource, id)
       : content.slug;
     Object.assign(content, preparedInput, { slug });
-    return this.repository.save(content);
+    const updated = await this.repository.save(content);
+    await this.config.afterUpdate?.(previous, updated);
+    return updated;
   }
 
   async softDelete(id: string): Promise<void> {
+    const content = await this.getAdminById(id);
     const result = await this.repository.softDelete(id);
     if (result.affected !== 1) {
       throw new HttpError(404, 'CONTENT_NOT_FOUND', 'Contenido no encontrado');
     }
+    await this.config.afterDelete?.(content);
   }
 
   async setStatus(id: string, status: ContentStatus): Promise<TEntity> {
@@ -303,6 +321,12 @@ export class ContentService<TEntity extends ContentBase> {
     if (this.config.prepareInput) {
       preparedInput = await this.config.prepareInput(input);
     }
+    return this.prepareRelations(preparedInput);
+  }
+
+  private async prepareRelations(
+    preparedInput: Partial<TEntity>,
+  ): Promise<Partial<TEntity>> {
     const output = { ...preparedInput } as Record<string, unknown>;
 
     for (const [relationName, inputName] of Object.entries(

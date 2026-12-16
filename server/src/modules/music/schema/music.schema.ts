@@ -36,6 +36,13 @@ const trackFields = {
   author: plainText('El autor', 180).required('El autor es obligatorio'),
   categoryId: yup.string().uuid('Selecciona una categoría válida').required(),
   url: urlSchema,
+  audioPublicId: yup
+    .string()
+    .trim()
+    .max(255, 'El identificador del audio no es válido')
+    .transform((value) => (value === '' ? null : value))
+    .nullable()
+    .optional(),
   notes: yup
     .string()
     .trim()
@@ -60,6 +67,7 @@ export const updateMusicTrackSchema = yup
     author: trackFields.author.optional(),
     categoryId: trackFields.categoryId.optional(),
     url: trackFields.url.optional(),
+    audioPublicId: trackFields.audioPublicId,
     notes: trackFields.notes,
     techniqueIds: trackFields.techniqueIds,
   })
