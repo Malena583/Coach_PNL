@@ -42,10 +42,10 @@ function ImageUploadField({
       setError('Configura Cloudinary en el servidor para habilitar subidas.');
       return;
     }
-    if (file.size > config.maxRequestSizeBytes) {
+    if (file.size > maxRequestSizeBytes) {
       setError(
         `El archivo supera el máximo de ${Math.ceil(
-          config.maxRequestSizeBytes / (1024 * 1024),
+          maxRequestSizeBytes / (1024 * 1024),
         )} MB permitido.`,
       );
       return;
@@ -77,6 +77,12 @@ function ImageUploadField({
   const imageUrl = value
     ? getMockupImageUrl(value, mediaType, 900)
     : '';
+  const maxRequestSizeBytes =
+    config?.maxRequestSizeBytes ??
+    Math.max(
+      config?.profiles?.image?.maxFileSizeBytes ?? 0,
+      config?.profiles?.svg?.maxFileSizeBytes ?? 0,
+    );
 
   return (
     <div className="space-y-2">
@@ -84,11 +90,26 @@ function ImageUploadField({
         className={baseClass}
         id={field.name}
         type="file"
-        accept="image/svg+xml,image/png,image/jpeg,image/webp,.svg,.png,.jpg,.jpeg,.webp"
+        accept={
+          field.accept ??
+          'image/svg+xml,image/png,image/jpeg,image/webp,.svg,.png,.jpg,.jpeg,.webp'
+        }
         disabled={!config?.configured || isUploading}
         onChange={upload}
       />
-      {config && (
+      {config && field.hint && (
+        <p className="text-xs text-navy/60">{field.hint}</p>
+      )}
+      {config?.profiles?.cover && (
+        <p className="text-xs text-navy/60">
+          Tamaño máximo:{' '}
+          {Math.ceil(
+            config.profiles.cover.maxFileSizeBytes / (1024 * 1024),
+          )}{' '}
+          MB.
+        </p>
+      )}
+      {config && !field.hint && (
         <p className="text-xs text-navy/60">
           SVG hasta{' '}
           {Math.ceil(config.profiles.svg.maxFileSizeBytes / (1024 * 1024))} MB;
@@ -107,7 +128,7 @@ function ImageUploadField({
           <img
             className="max-h-72 w-full object-contain"
             src={imageUrl}
-            alt="Vista previa de la maqueta"
+            alt={field.previewAlt ?? 'Vista previa de la imagen'}
           />
         </div>
       )}

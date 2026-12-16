@@ -1,0 +1,133 @@
+import { routePaths } from '../../app/routeConfig.js';
+import LibraryCard from './LibraryCard.jsx';
+import LibraryDetail from './LibraryDetail.jsx';
+import {
+  currentMaximumYear,
+  libraryClientSchema,
+  libraryRightsOptions,
+  libraryTypeOptions,
+} from './librarySchema.js';
+
+export const libraryCrudConfig = {
+  apiEndpoint: '/library',
+  adminPath: routePaths.adminLibrary,
+  publicPath: routePaths.publicLibrary,
+  detailPath: routePaths.libraryDetail,
+  backLabel: 'Volver a Biblioteca',
+  notFoundMessage: 'No encontramos esta ficha publicada.',
+  title: 'Biblioteca',
+  cardRenderer: LibraryCard,
+  detailRenderer: LibraryDetail,
+  emptyMessage: 'No hay fichas publicadas en la Biblioteca.',
+  columns: [
+    { key: 'title', label: 'Título' },
+    { key: 'authors', label: 'Autores' },
+    { key: 'type', label: 'Tipo' },
+    { key: 'year', label: 'Año' },
+    { key: 'status', label: 'Estado' },
+    { key: 'order', label: 'Orden' },
+  ],
+  fields: [
+    {
+      name: 'title',
+      label: 'Título',
+      type: 'text',
+      required: true,
+      maxLength: 240,
+    },
+    {
+      name: 'type',
+      label: 'Tipo',
+      type: 'select',
+      required: true,
+      options: libraryTypeOptions,
+    },
+    {
+      name: 'authors',
+      label: 'Autores',
+      type: 'text',
+      required: true,
+      maxLength: 1000,
+    },
+    {
+      name: 'year',
+      label: 'Año',
+      type: 'number',
+      min: 1000,
+      max: currentMaximumYear,
+    },
+    {
+      name: 'publisher',
+      label: 'Editorial',
+      type: 'text',
+      maxLength: 300,
+    },
+    {
+      name: 'edition',
+      label: 'Edición',
+      type: 'text',
+      maxLength: 120,
+    },
+    {
+      name: 'summary',
+      label: 'Resumen propio',
+      type: 'textarea',
+      required: true,
+      rows: 5,
+      maxLength: 10000,
+    },
+    {
+      name: 'coverUrl',
+      label: 'Portada (PNG, JPG o WEBP)',
+      type: 'image-upload',
+      publicIdField: 'coverPublicId',
+      assetTokenField: 'coverAssetToken',
+      configEndpoint: '/library/admin/cover-upload-config',
+      uploadEndpoint: '/library/admin/cover-upload',
+      accept: 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp',
+      previewAlt: 'Vista previa de la portada',
+      hint: 'Sube una portada propia a Cloudinary.',
+    },
+    { name: 'coverPublicId', type: 'hidden' },
+    { name: 'coverAssetToken', type: 'hidden' },
+    {
+      name: 'externalUrl',
+      label: 'Enlace de la fuente (HTTPS)',
+      type: 'url',
+      maxLength: 2048,
+    },
+    {
+      name: 'rightsStatus',
+      label: 'Estado de derechos',
+      type: 'select',
+      options: libraryRightsOptions,
+    },
+    {
+      name: 'techniqueIds',
+      label: 'Técnicas relacionadas',
+      type: 'async-multi-select',
+      optionsEndpoint: '/techniques/admin',
+      optionsParams: { page: 1, limit: 100, status: 'PUBLISHED' },
+    },
+  ],
+  schema: libraryClientSchema,
+  filters: [
+    {
+      name: 'type',
+      label: 'Tipo',
+      type: 'select',
+      options: [{ value: '', label: 'Todos' }, ...libraryTypeOptions],
+    },
+    {
+      name: 'status',
+      label: 'Estado',
+      type: 'select',
+      adminOnly: true,
+      options: [
+        { value: '', label: 'Todos' },
+        { value: 'DRAFT', label: 'Borrador' },
+        { value: 'PUBLISHED', label: 'Publicado' },
+      ],
+    },
+  ],
+};

@@ -133,3 +133,25 @@ test('raster file type comes from its signature and audio keeps its video profil
   assert.equal(audio.config.resourceType, 'video');
   assert.equal(audio.mediaType, 'AUDIO');
 });
+
+test('cover profile rejects disguised executables and oversized uploads', () => {
+  const executable = Buffer.from('MZ this is not an image');
+  assert.throws(
+    () => prepareCloudinaryUpload(executable, 'cover', 'image/png'),
+    (error: unknown) =>
+      error instanceof HttpError &&
+      error.status === 415 &&
+      error.code === 'UNSUPPORTED_IMAGE_TYPE',
+  );
+
+  const oversized = Buffer.alloc(
+    cloudinaryUploadProfiles.cover.maxFileSizeBytes + 1,
+  );
+  assert.throws(
+    () => prepareCloudinaryUpload(oversized, 'cover', 'image/png'),
+    (error: unknown) =>
+      error instanceof HttpError &&
+      error.status === 413 &&
+      error.code === 'FILE_TOO_LARGE',
+  );
+});

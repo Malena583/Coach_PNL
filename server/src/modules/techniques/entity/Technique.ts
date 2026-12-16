@@ -1,5 +1,6 @@
-import { Column, Entity, Index, Unique } from 'typeorm';
+import { Column, Entity, Index, ManyToMany, Unique } from 'typeorm';
 import { ContentBase } from '../../../common/crud/ContentBase';
+import { LibraryItem } from '../../library/entity/LibraryItem';
 
 export const TechniqueVak = {
   VISUAL: 'VISUAL',
@@ -64,4 +65,7 @@ export class Technique extends ContentBase {
 
   @Column({ type: 'jsonb' })
   blocks!: TechniqueBlock[];
+
+  @ManyToMany(() => LibraryItem, (libraryItem) => libraryItem.techniques)
+  libraryItems!: LibraryItem[];
 }

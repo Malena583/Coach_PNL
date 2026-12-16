@@ -13,6 +13,13 @@ function displayValue(key, value) {
       UPLOAD: 'Audio propio',
     }[value] ?? value;
   }
+  if (key === 'type') {
+    return {
+      BOOK: 'Libro',
+      ARTICLE: 'Artículo',
+      MAGAZINE: 'Revista',
+    }[value] ?? value;
+  }
   if (value && typeof value === 'object') return value.title ?? '—';
   return value ?? '—';
 }

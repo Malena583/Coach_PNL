@@ -33,6 +33,7 @@ export type Permission =
   | 'library:read'
   | 'library:update'
   | 'library:delete'
+  | 'library:manage'
   | 'course:create'
   | 'course:read'
   | 'course:update'
@@ -102,6 +103,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'library:read',
     'library:update',
     'library:delete',
+    'library:manage',
     'course:create',
     'course:read',
     'course:update',

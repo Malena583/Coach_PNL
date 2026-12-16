@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint src --ext .js,.jsx",
-    "test": "node --test src/api/sessionState.test.js src/features/techniques/techniqueBlocksSchema.test.js src/features/consultorio/caseFileSchema.test.js src/features/consultorio/erasureRequestUtils.test.js src/features/mockups/mockupImageUrl.test.js"
+    "test": "node --test src/api/sessionState.test.js src/features/techniques/techniqueBlocksSchema.test.js src/features/consultorio/caseFileSchema.test.js src/features/consultorio/erasureRequestUtils.test.js src/features/mockups/mockupImageUrl.test.js src/features/library/libraryCrudConfig.test.js"
   },
   "dependencies": {
     "axios": "^1.7.9",

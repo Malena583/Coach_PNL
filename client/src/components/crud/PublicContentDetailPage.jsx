@@ -5,6 +5,7 @@ import http from '../../api/http.js';
 function PublicContentDetailPage({ config }) {
   const BlocksRenderer = config.blocksRenderer;
   const DetailRenderer = config.detailRenderer;
+  const RelatedContentRenderer = config.relatedContentRenderer;
   const { slug } = useParams();
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -89,6 +90,9 @@ function PublicContentDetailPage({ config }) {
                 </section>
               ))}
             </div>
+          )}
+          {RelatedContentRenderer && (
+            <RelatedContentRenderer item={item} />
           )}
         </article>
       )}

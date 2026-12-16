@@ -224,6 +224,8 @@ function CrudForm({ config, initialValue, onSubmit, onCancel }) {
         type={field.type === 'textarea' ? undefined : field.type}
         rows={field.rows}
         maxLength={field.maxLength}
+        min={field.min}
+        max={field.max}
         required={field.required}
         value={value}
         onChange={(event) => updateField(field.name, event.target.value)}

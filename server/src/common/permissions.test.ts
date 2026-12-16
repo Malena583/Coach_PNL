@@ -40,6 +40,21 @@ test('mockup CRUD permissions are read-only for CLIENT and manageable by ADMIN',
   assert.equal(hasPermission(UserRole.CLIENT, 'mockup:read'), true);
 });
 
+test('library CRUD permissions are read-only for CLIENT and manageable by ADMIN', () => {
+  assert.equal(hasPermission(UserRole.ADMIN, 'library:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'library:manage'), false);
+  for (const permission of [
+    'library:create',
+    'library:update',
+    'library:delete',
+  ] as const) {
+    assert.equal(hasPermission(UserRole.ADMIN, permission), true);
+    assert.equal(hasPermission(UserRole.CLIENT, permission), false);
+  }
+  assert.equal(hasPermission(UserRole.ADMIN, 'library:read'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'library:read'), true);
+});
+
 test('CLIENT permissions distinguish own appointments from all appointments', () => {
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read_own'), true);
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read'), false);
