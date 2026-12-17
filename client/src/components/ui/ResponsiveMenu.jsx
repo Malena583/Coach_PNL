@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GraduationCap, Menu, UserRound, X } from 'lucide-react';
+import { CalendarDays, GraduationCap, Menu, UserRound, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { publicRoutes } from '../../app/routeConfig.js';
 import { useAuth } from '../../context/useAuth.js';
@@ -45,6 +45,24 @@ function ResponsiveMenu() {
             </NavLink>
           </li>
         ))}
+        {user?.role === 'CLIENT' && (
+          <li>
+            <NavLink
+              to="/mis-reservas"
+              onClick={() => setIsOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                  isActive
+                    ? 'bg-soft font-medium text-primary'
+                    : 'text-navy hover:bg-soft'
+                }`
+              }
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              Mis reservas
+            </NavLink>
+          </li>
+        )}
         {user?.role === 'CLIENT' && (
           <li>
             <NavLink

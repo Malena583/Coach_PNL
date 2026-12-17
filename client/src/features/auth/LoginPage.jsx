@@ -41,14 +41,20 @@ function LoginPage() {
         user.role === 'CLIENT' &&
         typeof returnTo === 'string' &&
         /^\/cursos\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(returnTo);
+      const validServiceReturn =
+        user.role === 'CLIENT' &&
+        typeof returnTo === 'string' &&
+        /^\/al-servicio\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(returnTo);
       navigate(
         validPendingCompletion
           ? `/juegos/${encodeURIComponent(pendingGameCompletion.slug)}`
           : validCourseReturn
             ? returnTo
-            : user.role === 'ADMIN'
-              ? '/admin'
-              : '/tecnicas',
+            : validServiceReturn
+              ? returnTo
+              : user.role === 'ADMIN'
+                ? '/admin'
+                : '/tecnicas',
         {
           replace: true,
           state: validPendingCompletion

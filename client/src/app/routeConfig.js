@@ -21,11 +21,14 @@ export const routePaths = {
   publicGames: '/juegos',
   publicLibrary: '/biblioteca',
   publicCourses: '/cursos',
+  publicServices: '/al-servicio',
+  publicAgenda: '/agenda',
   techniqueDetail: 'tecnicas/:slug',
   mockupDetail: 'maquetas/:slug',
   gameDetail: 'juegos/:slug',
   libraryDetail: 'biblioteca/:slug',
   courseDetail: 'cursos/:slug',
+  serviceDetail: 'al-servicio/:slug',
   clientCaseFile: '/mi-ficha',
   clientCourses: '/mis-cursos',
   adminTechniques: '/admin/tecnicas',
@@ -34,6 +37,9 @@ export const routePaths = {
   adminGames: '/admin/juegos',
   adminLibrary: '/admin/biblioteca',
   adminCourses: '/admin/cursos',
+  adminServices: '/admin/al-servicio',
+  adminAgenda: '/admin/agenda',
+  clientBookings: '/mis-reservas',
   adminConsultorio: '/admin/consultorio',
   adminPrivacy: '/admin/privacidad',
 };
@@ -53,8 +59,8 @@ export const publicRoutes = [
     icon: Library,
   },
   { path: routePaths.publicCourses.slice(1), label: 'Cursos', icon: GraduationCap },
-  { path: 'al-servicio', label: 'Al servicio', icon: BookOpen },
-  { path: 'agenda', label: 'Agenda', icon: CalendarDays },
+  { path: routePaths.publicServices.slice(1), label: 'Al servicio', icon: BookOpen },
+  { path: routePaths.publicAgenda.slice(1), label: 'Agenda', icon: CalendarDays },
 ];
 
 export const adminRouteGroups = [

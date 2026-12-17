@@ -25,6 +25,19 @@ const envSchema = yup.object({
       /^postgres(ql)?:\/\/.+/,
       'debe comenzar con postgres:// o postgresql:// y contener un destino',
     ),
+  APP_TIMEZONE: yup
+    .string()
+    .trim()
+    .default('America/Asuncion')
+    .test('valid-time-zone', 'debe ser una zona horaria IANA válida', (value) => {
+      if (!value) return false;
+      try {
+        new Intl.DateTimeFormat('en-US', { timeZone: value });
+        return true;
+      } catch {
+        return false;
+      }
+    }),
   ACCESS_TOKEN_SECRET: yup
     .string()
     .required('es obligatoria')

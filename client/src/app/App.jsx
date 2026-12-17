@@ -24,6 +24,9 @@ import PublicContentListPage from '../components/crud/PublicContentListPage.jsx'
 import PublicContentDetailPage from '../components/crud/PublicContentDetailPage.jsx';
 import { contentConfigs } from '../features/contentConfigs.js';
 import MyCoursesPage from '../features/courses/MyCoursesPage.jsx';
+import AgendaPage from '../features/agenda/AgendaPage.jsx';
+import MyBookingsPage from '../features/agenda/MyBookingsPage.jsx';
+import AdminAgendaPage from '../features/agenda/AdminAgendaPage.jsx';
 
 function EmptyPublicPage({ label }) {
   return (
@@ -47,6 +50,10 @@ function App() {
               element={<MyCoursesPage />}
             />
             <Route
+              path={routePaths.clientBookings.slice(1)}
+              element={<MyBookingsPage />}
+            />
+            <Route
               path={routePaths.clientCaseFile.slice(1)}
               element={<MyCaseFilePage />}
             />
@@ -66,6 +73,8 @@ function App() {
                   
                   ) : config ? (
                     <PublicContentListPage config={config} />
+                  ) : route.path === routePaths.publicAgenda.slice(1) ? (
+                    <AgendaPage />
                   ) : (
                     <EmptyPublicPage label={route.label} />
                   )
@@ -101,6 +110,8 @@ function App() {
                       <PrivacyPolicyPage />
                     ) : route.path === routePaths.adminMusic ? (
                       <MusicAdminPage />
+                    ) : route.path === routePaths.adminAgenda ? (
+                      <AdminAgendaPage />
                     ) : config ? (
                       <ContentCrudPage config={config} />
                     ) : (

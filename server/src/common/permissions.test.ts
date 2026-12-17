@@ -71,6 +71,10 @@ test('game CRUD is manageable by ADMIN and progress permissions are own-only', (
 test('CLIENT permissions distinguish own appointments from all appointments', () => {
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read_own'), true);
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read'), false);
+  assert.equal(hasPermission(UserRole.ADMIN, 'appointment:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'appointment:manage'), false);
+  assert.equal(hasPermission(UserRole.ADMIN, 'appointment:create'), false);
+  assert.equal(hasPermission(UserRole.CLIENT, 'appointment:create'), true);
 });
 
 test('case file permissions are restricted to ADMIN', () => {
@@ -111,4 +115,18 @@ test('course management is restricted to ADMIN while CLIENT can enroll', () => {
   assert.equal(hasPermission(UserRole.CLIENT, 'course:manage'), false);
   assert.equal(hasPermission(UserRole.ADMIN, 'course:enroll'), false);
   assert.equal(hasPermission(UserRole.CLIENT, 'course:enroll'), true);
+});
+
+test('service management is restricted to ADMIN', () => {
+  assert.equal(hasPermission(UserRole.ADMIN, 'service:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'service:manage'), false);
+  assert.equal(hasPermission(UserRole.CLIENT, 'service:read'), true);
+  for (const permission of [
+    'service:create',
+    'service:update',
+    'service:delete',
+  ] as const) {
+    assert.equal(hasPermission(UserRole.ADMIN, permission), true);
+    assert.equal(hasPermission(UserRole.CLIENT, permission), false);
+  }
 });

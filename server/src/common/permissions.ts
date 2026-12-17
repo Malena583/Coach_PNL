@@ -46,9 +46,11 @@ export type Permission =
   | 'course:enroll'
   | 'service:create'
   | 'service:read'
+  | 'service:manage'
   | 'service:update'
   | 'service:delete'
   | 'appointment:create'
+  | 'appointment:manage'
   | 'appointment:read'
   | 'appointment:read_own'
   | 'appointment:update'
@@ -117,9 +119,10 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'course:delete',
     'service:create',
     'service:read',
+    'service:manage',
     'service:update',
     'service:delete',
-    'appointment:create',
+    'appointment:manage',
     'appointment:read',
     'appointment:update',
     'appointment:delete',
