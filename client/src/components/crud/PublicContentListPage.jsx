@@ -90,7 +90,7 @@ function PublicContentListPage({ config }) {
   const publicFilters = config.filters.filter((filter) => !filter.adminOnly);
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8">
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-gold">
           {config.headerLabel ?? 'Biblioteca de recursos'}
@@ -195,7 +195,7 @@ function PublicContentListPage({ config }) {
           {config.emptyMessage ?? 'No hay contenido publicado para estos criterios.'}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((item) => {
         const CardRenderer = config.cardRenderer;
         return CardRenderer ? (

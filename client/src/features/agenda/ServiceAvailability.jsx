@@ -109,7 +109,7 @@ function ServiceAvailability({ service }) {
           No hay turnos disponibles para este servicio.
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {slots.map((slot) => (
             <li
               className="flex flex-col rounded-lg border border-soft p-4"

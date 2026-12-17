@@ -30,7 +30,7 @@ import AdminAgendaPage from '../features/agenda/AdminAgendaPage.jsx';
 
 function EmptyPublicPage({ label }) {
   return (
-    <main className="mx-auto min-h-64 max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-64 max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="font-serif text-3xl font-semibold text-navy">{label}</h1>
       <p className="mt-3 text-navy/70">Aún no hay contenido disponible.</p>
     </main>

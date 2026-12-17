@@ -21,7 +21,7 @@ function AdminLayout() {
           <AdminUserMenu />
         </header>
         <main className="min-h-[calc(100vh-4rem)] px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-          <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-[1600px]">
             <Outlet />
           </div>
         </main>

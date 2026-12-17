@@ -38,7 +38,7 @@ function MyCoursesPage() {
   }, []);
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto min-h-screen max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8">
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-gold">
           Inscripciones
@@ -66,7 +66,7 @@ function MyCoursesPage() {
           </Link>
         </section>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
             <article
               className="rounded-xl border border-soft bg-white p-5 shadow-sm"

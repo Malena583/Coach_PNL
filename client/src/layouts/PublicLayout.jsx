@@ -9,7 +9,7 @@ function PublicLayout() {
   return (
     <div className="min-h-screen bg-ivory">
       <header className="border-b border-soft bg-white px-4 py-4 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
             <Link className="font-serif text-xl font-semibold text-navy" to="/">
               Coach PNL
