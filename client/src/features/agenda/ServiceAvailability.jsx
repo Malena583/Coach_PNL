@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import http from '../../api/http.js';
 import { routePaths } from '../../app/routeConfig.js';
 import { useAuth } from '../../context/useAuth.js';
@@ -7,7 +7,6 @@ import { formatAgendaDate } from './agendaDate.js';
 
 function ServiceAvailability({ service }) {
   const { user } = useAuth();
-  const location = useLocation();
   const navigate = useNavigate();
   const [slots, setSlots] = useState([]);
   const [timeZone, setTimeZone] = useState('America/Asuncion');
