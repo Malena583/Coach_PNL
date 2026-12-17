@@ -23,6 +23,7 @@ import ContentCrudPage from '../components/crud/ContentCrudPage.jsx';
 import PublicContentListPage from '../components/crud/PublicContentListPage.jsx';
 import PublicContentDetailPage from '../components/crud/PublicContentDetailPage.jsx';
 import { contentConfigs } from '../features/contentConfigs.js';
+import MyCoursesPage from '../features/courses/MyCoursesPage.jsx';
 
 function EmptyPublicPage({ label }) {
   return (
@@ -41,6 +42,10 @@ function App() {
           <Route path={authRoutePaths.login} element={<LoginPage />} />
           <Route path={authRoutePaths.register} element={<RegisterPage />} />
           <Route element={<RequireClient />}>
+            <Route
+              path={routePaths.clientCourses.slice(1)}
+              element={<MyCoursesPage />}
+            />
             <Route
               path={routePaths.clientCaseFile.slice(1)}
               element={<MyCaseFilePage />}

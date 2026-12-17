@@ -20,7 +20,7 @@ export const techniqueConfig: ContentModuleConfig<Technique> = {
       .mixed<(typeof TechniqueVak)[keyof typeof TechniqueVak]>()
       .oneOf(Object.values(TechniqueVak)),
   },
-  relations: ['libraryItems'],
+  relations: ['libraryItems', 'games'],
   slugSource: (input) => input.title,
   createSchema: createTechniqueSchema,
   updateSchema: updateTechniqueSchema,

@@ -2,7 +2,7 @@ import * as yup from 'yup';
 import { routePaths } from '../../app/routeConfig.js';
 import TechniqueBlocks from './TechniqueBlocks.jsx';
 import { techniqueBlocksSchema } from './techniqueBlocksSchema.js';
-import TechniqueLibraryItems from '../library/TechniqueLibraryItems.jsx';
+import TechniqueRelatedContent from './TechniqueRelatedContent.jsx';
 
 const vakValues = ['VISUAL', 'AUDITIVO', 'KINESTESICO', 'MIXTO'];
 
@@ -12,7 +12,7 @@ export const techniqueCrudConfig = {
   publicPath: routePaths.publicTechniques,
   detailPath: routePaths.techniqueDetail,
   blocksRenderer: TechniqueBlocks,
-  relatedContentRenderer: TechniqueLibraryItems,
+  relatedContentRenderer: TechniqueRelatedContent,
   title: 'Técnicas',
   columns: [
     { key: 'title', label: 'Título' },

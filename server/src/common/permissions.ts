@@ -27,8 +27,12 @@ export type Permission =
   | 'model:delete'
   | 'game:create'
   | 'game:read'
+  | 'game:manage'
   | 'game:update'
   | 'game:delete'
+  | 'game:read_progress_own'
+  | 'game:update_progress_own'
+  | 'game:delete_progress_own'
   | 'library:create'
   | 'library:read'
   | 'library:update'
@@ -36,6 +40,7 @@ export type Permission =
   | 'library:manage'
   | 'course:create'
   | 'course:read'
+  | 'course:manage'
   | 'course:update'
   | 'course:delete'
   | 'course:enroll'
@@ -97,6 +102,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'model:delete',
     'game:create',
     'game:read',
+    'game:manage',
     'game:update',
     'game:delete',
     'library:create',
@@ -106,9 +112,9 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'library:manage',
     'course:create',
     'course:read',
+    'course:manage',
     'course:update',
     'course:delete',
-    'course:enroll',
     'service:create',
     'service:read',
     'service:update',
@@ -156,6 +162,9 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'casefile:submit_own',
     'casefile:revoke_own',
     'casefile:request_erasure_own',
+    'game:read_progress_own',
+    'game:update_progress_own',
+    'game:delete_progress_own',
     'privacy-policy:read_active',
     'profile:read_own',
     'profile:update_own',

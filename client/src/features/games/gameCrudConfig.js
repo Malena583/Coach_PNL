@@ -1,0 +1,148 @@
+import { routePaths } from '../../app/routeConfig.js';
+import GameCard from './GameCard.jsx';
+import GameDetail from './GameDetail.jsx';
+import { gameClientSchema, gameKindOptions } from './gameSchema.js';
+
+export const gameCrudConfig = {
+  apiEndpoint: '/games',
+  adminPath: routePaths.adminGames,
+  publicPath: routePaths.publicGames,
+  detailPath: routePaths.gameDetail,
+  backLabel: 'Volver a Juegos',
+  notFoundMessage: 'No encontramos este juego publicado.',
+  title: 'Juegos',
+  cardRenderer: GameCard,
+  detailRenderer: GameDetail,
+  emptyMessage: 'No hay juegos publicados para estos criterios.',
+  userProgressEndpoint: '/games/me/progress',
+  columns: [
+    { key: 'title', label: 'Título' },
+    { key: 'kind', label: 'Tipo' },
+    { key: 'durationMinutes', label: 'Duración (min)' },
+    { key: 'status', label: 'Estado' },
+    { key: 'order', label: 'Orden' },
+  ],
+  fields: [
+    {
+      name: 'title',
+      label: 'Título',
+      type: 'text',
+      required: true,
+      maxLength: 180,
+    },
+    {
+      name: 'kind',
+      label: 'Tipo',
+      type: 'select',
+      required: true,
+      options: gameKindOptions,
+    },
+    {
+      name: 'objective',
+      label: 'Objetivo',
+      type: 'textarea',
+      required: true,
+      rows: 4,
+      maxLength: 5000,
+    },
+    {
+      name: 'durationMinutes',
+      label: 'Duración estimada (minutos, opcional)',
+      type: 'number',
+      min: 1,
+      max: 600,
+    },
+    {
+      name: 'groupSizeMin',
+      label: 'Tamaño mínimo del grupo (opcional)',
+      type: 'number',
+      min: 1,
+      max: 100,
+    },
+    {
+      name: 'groupSizeMax',
+      label: 'Tamaño máximo del grupo (opcional)',
+      type: 'number',
+      min: 1,
+      max: 100,
+    },
+    {
+      name: 'materials',
+      label: 'Materiales',
+      type: 'ordered-list',
+      itemLabel: 'Material',
+      maxItems: 20,
+    },
+    {
+      name: 'steps',
+      label: 'Pasos',
+      type: 'ordered-list',
+      itemLabel: 'Paso',
+      minItems: 1,
+      maxItems: 30,
+      itemFields: [
+        {
+          name: 'title',
+          label: 'Título (opcional)',
+          type: 'text',
+          maxLength: 180,
+        },
+        {
+          name: 'instruction',
+          label: 'Instrucción',
+          type: 'textarea',
+          rows: 4,
+          maxLength: 4000,
+        },
+        {
+          name: 'suggestedMinutes',
+          label: 'Duración sugerida (minutos, opcional)',
+          type: 'number',
+          min: 1,
+          max: 600,
+        },
+      ],
+    },
+    {
+      name: 'closingQuestions',
+      label: 'Preguntas de cierre',
+      type: 'ordered-list',
+      itemLabel: 'Pregunta',
+      maxItems: 20,
+    },
+    {
+      name: 'techniqueIds',
+      label: 'Técnicas relacionadas',
+      type: 'async-multi-select',
+      optionsEndpoint: '/techniques/admin',
+      optionsParams: { page: 1, limit: 100, status: 'PUBLISHED' },
+    },
+  ],
+  schema: gameClientSchema,
+  filters: [
+    {
+      name: 'kind',
+      label: 'Tipo de juego',
+      type: 'select',
+      options: [{ value: '', label: 'Todos' }, ...gameKindOptions],
+    },
+    {
+      name: 'durationMinutes',
+      label: 'Duración máxima (minutos)',
+      type: 'number',
+      min: 1,
+      max: 600,
+    },
+    {
+      name: 'status',
+      label: 'Estado',
+      type: 'select',
+      adminOnly: true,
+      options: [
+        { value: '', label: 'Todos' },
+        { value: 'DRAFT', label: 'Borrador' },
+        { value: 'PUBLISHED', label: 'Publicado' },
+      ],
+    },
+  ],
+};

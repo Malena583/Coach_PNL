@@ -14,6 +14,13 @@ function displayValue(key, value) {
       UPLOAD: 'Audio propio',
     }[value] ?? value;
   }
+  if (key === 'kind') {
+    return {
+      INDIVIDUAL: 'Individual',
+      PAIR: 'En pareja',
+      GROUP: 'Grupal',
+    }[value] ?? value;
+  }
   if (key === 'type') {
     return {
       BOOK: 'Libro',
@@ -26,6 +33,7 @@ function displayValue(key, value) {
 }
 
 function ContentCrudPage({ config }) {
+  const AdditionalItemActions = config.itemActionsRenderer;
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
   const [page, setPage] = useState(1);
@@ -241,6 +249,9 @@ function ContentCrudPage({ config }) {
             ) : (
               <input
                 className="w-full rounded-md border border-primary/25 px-3 py-2 text-navy focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                type={filter.type === 'number' ? 'number' : 'text'}
+                min={filter.min}
+                max={filter.max}
                 value={filters[filter.name] ?? ''}
                 onChange={(event) => {
                   setPage(1);
@@ -316,6 +327,11 @@ function ContentCrudPage({ config }) {
                         onToggle={() => togglePublication(item)}
                         onMove={move}
                       />
+                      {AdditionalItemActions && (
+                        <div className="mt-1">
+                          <AdditionalItemActions item={item} />
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -357,6 +373,11 @@ function ContentCrudPage({ config }) {
                     onToggle={() => togglePublication(item)}
                     onMove={move}
                   />
+                  {AdditionalItemActions && (
+                    <div className="mt-1">
+                      <AdditionalItemActions item={item} />
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
@@ -397,7 +418,7 @@ function ContentCrudPage({ config }) {
           }
           onClose={closeForm}
           closeDisabled={isMutating || isFormBusy}
-          backdropCloseDisabled={isMutating}
+          backdropCloseDisabled={isMutating || isFormBusy}
         >
           <CrudForm
             config={config}

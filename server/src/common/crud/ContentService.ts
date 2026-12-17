@@ -45,6 +45,9 @@ export interface ContentServiceConfig<TEntity extends ContentBase> {
   filterSchemas?: Partial<
     Record<keyof TEntity & string, yup.AnySchema>
   >;
+  filterOperators?: Partial<
+    Record<keyof TEntity & string, 'equals' | 'lessThanOrEqual'>
+  >;
   slugSource: (input: Partial<TEntity>) => string | undefined;
   relations?: readonly string[];
   requiredPublicRelations?: readonly string[];
@@ -294,7 +297,11 @@ export class ContentService<TEntity extends ContentBase> {
     for (const field of this.config.filterFields) {
       const value = filters[field];
       if (value !== undefined && value !== '') {
-        builder.andWhere(`content.${field} = :${field}`, { [field]: value });
+        const operator = this.config.filterOperators?.[field] ?? 'equals';
+        const comparison = operator === 'lessThanOrEqual' ? '<=' : '=';
+        builder.andWhere(`content.${field} ${comparison} :${field}`, {
+          [field]: value,
+        });
       }
     }
 

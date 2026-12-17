@@ -5,6 +5,7 @@ import RemoteSelectField from './RemoteSelectField.jsx';
 import AudioUploadField from '../../features/music/AudioUploadField.jsx';
 import MusicMediaField from '../../features/music/MusicMediaField.jsx';
 import ImageUploadField from './ImageUploadField.jsx';
+import OrderedListEditor from './OrderedListEditor.jsx';
 
 function CrudForm({
   config,
@@ -18,7 +19,11 @@ function CrudForm({
       config.fields.map((field) => [
         field.name,
         initialValue?.[field.name] ??
-          (field.type === 'blocks' || field.type === 'async-multi-select' ? [] : ''),
+          (field.type === 'blocks' ||
+          field.type === 'ordered-list' ||
+          field.type === 'async-multi-select'
+            ? []
+            : ''),
       ]),
     ),
   );
@@ -138,6 +143,16 @@ function CrudForm({
 
     if (field.type === 'blocks') {
       return <BlockEditor value={value} onChange={(next) => updateField(field.name, next)} />;
+    }
+
+    if (field.type === 'ordered-list') {
+      return (
+        <OrderedListEditor
+          field={field}
+          value={value}
+          onChange={(next) => updateField(field.name, next)}
+        />
+      );
     }
 
     if (field.type === 'async-select' || field.type === 'async-multi-select') {

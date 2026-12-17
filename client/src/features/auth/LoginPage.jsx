@@ -4,6 +4,7 @@ import * as yup from 'yup';
 import FormField from '../../components/ui/FormField.jsx';
 import { useAuth } from '../../context/useAuth.js';
 import { loginSchema, toFieldErrors } from './authSchema.js';
+import { isGameRunId } from '../games/gameRunStorage.js';
 
 function LoginPage() {
   const { login } = useAuth();
@@ -25,7 +26,36 @@ function LoginPage() {
     try {
       const credentials = await loginSchema.validate(values, { abortEarly: false });
       const user = await login(credentials);
-      navigate(user.role === 'ADMIN' ? '/admin' : '/tecnicas', { replace: true });
+      const pendingGameCompletion = location.state?.pendingGameCompletion;
+      const validPendingCompletion =
+        user.role === 'CLIENT' &&
+        typeof pendingGameCompletion?.slug === 'string' &&
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pendingGameCompletion.slug) &&
+        typeof pendingGameCompletion?.gameId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          pendingGameCompletion.gameId,
+        ) &&
+        isGameRunId(pendingGameCompletion?.runId);
+      const returnTo = location.state?.returnTo;
+      const validCourseReturn =
+        user.role === 'CLIENT' &&
+        typeof returnTo === 'string' &&
+        /^\/cursos\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(returnTo);
+      navigate(
+        validPendingCompletion
+          ? `/juegos/${encodeURIComponent(pendingGameCompletion.slug)}`
+          : validCourseReturn
+            ? returnTo
+            : user.role === 'ADMIN'
+              ? '/admin'
+              : '/tecnicas',
+        {
+          replace: true,
+          state: validPendingCompletion
+            ? { pendingGameCompletion }
+            : undefined,
+        },
+      );
     } catch (error) {
       if (error instanceof yup.ValidationError) {
         setErrors(toFieldErrors(error));

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Repository } from 'typeorm';
+import * as yup from 'yup';
 import { ContentService } from './ContentService';
 import { HttpError } from '../HttpError';
 import { ContentBase } from './ContentBase';
@@ -57,4 +58,46 @@ test('public visitor queries are restricted to published content', async () => {
     clause: 'content.status = :publishedStatus',
     parameters: { publishedStatus: ContentStatus.PUBLISHED },
   });
+});
+
+test('configured range filters use a less-than-or-equal comparison', async () => {
+  const conditions: Array<{ clause: string; parameters?: Record<string, unknown> }> = [];
+  const queryBuilder = {
+    andWhere(clause: string, parameters?: Record<string, unknown>) {
+      conditions.push({ clause, parameters });
+      return this;
+    },
+    orderBy() {
+      return this;
+    },
+    addOrderBy() {
+      return this;
+    },
+    skip() {
+      return this;
+    },
+    take() {
+      return this;
+    },
+    getManyAndCount: async () => [[], 0] as [ContentBase[], number],
+  };
+  const repository = {
+    createQueryBuilder: () => queryBuilder,
+  } as unknown as Repository<ContentBase>;
+  const service = new ContentService(repository, {
+    searchFields: [],
+    filterFields: ['order'],
+    filterSchemas: { order: yup.number().integer().min(1) },
+    filterOperators: { order: 'lessThanOrEqual' },
+    slugSource: () => undefined,
+  });
+
+  await service.listPublic({ order: '30' });
+
+  assert.ok(
+    conditions.some(
+      ({ clause, parameters }) =>
+        clause === 'content.order <= :order' && parameters?.order === 30,
+    ),
+  );
 });

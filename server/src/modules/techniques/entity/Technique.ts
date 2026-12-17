@@ -1,6 +1,8 @@
 import { Column, Entity, Index, ManyToMany, Unique } from 'typeorm';
 import { ContentBase } from '../../../common/crud/ContentBase';
 import { LibraryItem } from '../../library/entity/LibraryItem';
+import { Game } from '../../games/entity/Game';
+import { Course } from '../../courses/entity/Course';
 
 export const TechniqueVak = {
   VISUAL: 'VISUAL',
@@ -68,4 +70,10 @@ export class Technique extends ContentBase {
 
   @ManyToMany(() => LibraryItem, (libraryItem) => libraryItem.techniques)
   libraryItems!: LibraryItem[];
+
+  @ManyToMany(() => Game, (game) => game.techniques)
+  games!: Game[];
+
+  @ManyToMany(() => Course, (course) => course.techniques)
+  courses!: Course[];
 }

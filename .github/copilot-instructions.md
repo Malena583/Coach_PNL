@@ -53,3 +53,5 @@ Todo contenido: `id (uuid)`, `slug`, `status (DRAFT|PUBLISHED)`, `order`, `creat
 - Antes de crear algo, revisa si ya existe y reutilízalo.
 - No agregues librerías ni funciones que no se pidieron.
 - Al terminar, lista archivos creados o modificados y cómo probarlo.
+
+Pendiente antes del deploy: exportación y supresión de cuenta completa (Consultorio + progreso de juegos).

@@ -55,6 +55,19 @@ test('library CRUD permissions are read-only for CLIENT and manageable by ADMIN'
   assert.equal(hasPermission(UserRole.CLIENT, 'library:read'), true);
 });
 
+test('game CRUD is manageable by ADMIN and progress permissions are own-only', () => {
+  assert.equal(hasPermission(UserRole.ADMIN, 'game:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'game:manage'), false);
+  for (const permission of [
+    'game:read_progress_own',
+    'game:update_progress_own',
+    'game:delete_progress_own',
+  ] as const) {
+    assert.equal(hasPermission(UserRole.CLIENT, permission), true);
+    assert.equal(hasPermission(UserRole.ADMIN, permission), false);
+  }
+});
+
 test('CLIENT permissions distinguish own appointments from all appointments', () => {
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read_own'), true);
   assert.equal(hasPermission(UserRole.CLIENT, 'appointment:read'), false);
@@ -91,4 +104,11 @@ test('only ADMIN can manage policy versions; CLIENT can read the active policy',
   assert.equal(hasPermission(UserRole.CLIENT, 'privacy-policy:read'), false);
   assert.equal(hasPermission(UserRole.CLIENT, 'privacy-policy:create'), false);
   assert.equal(hasPermission(UserRole.CLIENT, 'privacy-policy:read_active'), true);
+});
+
+test('course management is restricted to ADMIN while CLIENT can enroll', () => {
+  assert.equal(hasPermission(UserRole.ADMIN, 'course:manage'), true);
+  assert.equal(hasPermission(UserRole.CLIENT, 'course:manage'), false);
+  assert.equal(hasPermission(UserRole.ADMIN, 'course:enroll'), false);
+  assert.equal(hasPermission(UserRole.CLIENT, 'course:enroll'), true);
 });
