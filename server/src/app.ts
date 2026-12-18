@@ -12,7 +12,7 @@ import usersRouter from './modules/users/routes/users.routes';
 import inquiriesRouter from './modules/inquiries/routes/inquiries.routes';
 
 export const app = express();
-
+app.set('trust proxy', 1);
 app.use(express.json());
 app.use(cookieParser());
 app.use((_request, response, next) => {
@@ -45,5 +45,17 @@ for (const moduleDirectory of readdirSync(modulesPath, { withFileTypes: true }))
     throw new Error(`Missing contentModule export in ${configPath}`);
   }
   app.use(moduleConfig.contentModule.path, moduleConfig.contentModule.router);
+
+}
+const clientDist = join(__dirname, '../../client/dist');
+if (existsSync(join(clientDist, 'index.html'))) {
+  app.use(express.static(clientDist, { index: false }));
+  app.use((request, response, next) => {
+    if (request.method !== 'GET' || request.path.startsWith('/api')) {
+      return next();
+    }
+    response.setHeader('Cache-Control', 'no-cache');
+    response.sendFile(join(clientDist, 'index.html'));
+  });
 }
 app.use(errorHandler);
