@@ -79,7 +79,11 @@ export type Permission =
   | 'user:read'
   | 'user:update'
   | 'profile:read_own'
-  | 'profile:update_own';
+  | 'profile:update_own'
+  | 'inquiry:create'
+  | 'inquiry:read_own'
+  | 'inquiry:read'
+  | 'inquiry:answer';
 
 export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
   ADMIN: [
@@ -142,6 +146,8 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'user:update',
     'profile:read_own',
     'profile:update_own',
+    'inquiry:read',
+    'inquiry:answer',
   ],
   CLIENT: [
     'technique:read',
@@ -171,6 +177,8 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     'privacy-policy:read_active',
     'profile:read_own',
     'profile:update_own',
+    'inquiry:create',
+    'inquiry:read_own',
   ],
 };
 

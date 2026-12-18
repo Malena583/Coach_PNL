@@ -33,6 +33,14 @@ export interface Session {
   user: PublicUser;
 }
 
+export interface ProfileDto {
+  id: string;
+  name: string;
+  email: string;
+  role: User['role'];
+  updatedAt: Date;
+}
+
 interface LoginInput {
   email: string;
   password: string;
@@ -41,6 +49,13 @@ interface LoginInput {
 interface RegisterInput extends LoginInput {
   name: string;
   privacyAccepted: true;
+}
+
+interface UpdateProfileInput {
+  name: string;
+  currentPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
 }
 
 function publicUser(user: User): PublicUser {
@@ -199,6 +214,67 @@ export class AuthService {
     }
 
     return publicUser(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput,
+  ): Promise<ProfileDto> {
+    const { currentPassword, newPassword, confirmPassword } = input;
+    const changePassword = Boolean(currentPassword || newPassword || confirmPassword);
+    if (
+      changePassword &&
+      (!currentPassword || !newPassword || !confirmPassword)
+    ) {
+      throw new HttpError(
+        400,
+        'INVALID_PROFILE_UPDATE',
+        'Completa los tres campos para cambiar la contraseña',
+      );
+    }
+
+    return dataSource.transaction(async (manager) => {
+      const users = manager.getRepository(User);
+      const user = await users.findOne({
+        where: { id: userId, isActive: true },
+        select: ['id', 'name', 'email', 'passwordHash', 'role', 'updatedAt'],
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) {
+        throw new HttpError(401, 'UNAUTHENTICATED', 'Inicia sesión para continuar');
+      }
+
+      if (changePassword && currentPassword && newPassword && confirmPassword &&
+        !(await argon2.verify(user.passwordHash, currentPassword))) {
+        throw new HttpError(
+          400,
+          'CURRENT_PASSWORD_INVALID',
+          'La contraseña actual es incorrecta',
+        );
+      }
+
+      user.name = input.name;
+      if (changePassword && newPassword) {
+        user.passwordHash = await argon2.hash(newPassword);
+      }
+      const updatedUser = await users.save(user);
+
+      if (changePassword) {
+        await manager.getRepository(RefreshToken).update(
+          { userId, revokedAt: IsNull() },
+          { revokedAt: new Date() },
+        );
+      }
+
+      return {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        updatedAt: updatedUser.updatedAt,
+      };
+    });
   }
 }
 

@@ -8,6 +8,8 @@ import { errorHandler } from './common/errorHandler';
 import healthRouter from './common/health.routes';
 import authRouter from './modules/auth/routes/auth.routes';
 import caseFileRouter from './modules/consultorio/routes/caseFile.routes';
+import usersRouter from './modules/users/routes/users.routes';
+import inquiriesRouter from './modules/inquiries/routes/inquiries.routes';
 
 export const app = express();
 
@@ -27,6 +29,8 @@ app.use('/api', (_request, response, next) => {
 app.use('/api', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/consultorio', caseFileRouter);
+app.use('/api/users', usersRouter);
+app.use('/api/inquiries', inquiriesRouter);
 const modulesPath = join(__dirname, 'modules');
 const contentConfigFile = `content.config.${__filename.endsWith('.ts') ? 'ts' : 'js'}`;
 const loadModule = createRequire(__filename);

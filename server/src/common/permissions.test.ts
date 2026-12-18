@@ -130,3 +130,14 @@ test('service management is restricted to ADMIN', () => {
     assert.equal(hasPermission(UserRole.CLIENT, permission), false);
   }
 });
+
+test('user administration and inquiry permissions are limited to ADMIN', () => {
+  for (const permission of ['user:read', 'user:update', 'inquiry:read', 'inquiry:answer'] as const) {
+    assert.equal(hasPermission(UserRole.ADMIN, permission), true);
+    assert.equal(hasPermission(UserRole.CLIENT, permission), false);
+  }
+  for (const permission of ['inquiry:create', 'inquiry:read_own'] as const) {
+    assert.equal(hasPermission(UserRole.CLIENT, permission), true);
+    assert.equal(hasPermission(UserRole.ADMIN, permission), false);
+  }
+});

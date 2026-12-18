@@ -120,9 +120,15 @@ export function AuthProvider({ children }) {
     return revoked;
   }, []);
 
+  const updateUser = useCallback((updatedUser) => {
+    setUser((currentUser) =>
+      currentUser ? { ...currentUser, ...updatedUser } : currentUser,
+    );
+  }, []);
+
   const value = useMemo(
-    () => ({ user, status, login, register, logout }),
-    [user, status, login, register, logout],
+    () => ({ user, status, login, register, logout, updateUser }),
+    [user, status, login, register, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { CalendarDays, GraduationCap, Menu, UserRound, X } from 'lucide-react';
+import {
+  CalendarDays,
+  GraduationCap,
+  Menu,
+  MessagesSquare,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { publicRoutes } from '../../app/routeConfig.js';
 import { useAuth } from '../../context/useAuth.js';
@@ -96,6 +103,42 @@ function ResponsiveMenu() {
             >
               <UserRound size={18} aria-hidden="true" />
               Mi ficha
+            </NavLink>
+          </li>
+        )}
+        {user?.role === 'CLIENT' && (
+          <li>
+            <NavLink
+              to="/mi-perfil"
+              onClick={() => setIsOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                  isActive
+                    ? 'bg-soft font-medium text-primary'
+                    : 'text-navy hover:bg-soft'
+                }`
+              }
+            >
+              <UserRound size={18} aria-hidden="true" />
+              Mi perfil
+            </NavLink>
+          </li>
+        )}
+        {user?.role === 'CLIENT' && (
+          <li>
+            <NavLink
+              to="/mis-consultas"
+              onClick={() => setIsOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                  isActive
+                    ? 'bg-soft font-medium text-primary'
+                    : 'text-navy hover:bg-soft'
+                }`
+              }
+            >
+              <MessagesSquare size={18} aria-hidden="true" />
+              Mis consultas
             </NavLink>
           </li>
         )}

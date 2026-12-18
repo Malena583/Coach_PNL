@@ -30,7 +30,12 @@ export const routePaths = {
   courseDetail: 'cursos/:slug',
   serviceDetail: 'al-servicio/:slug',
   clientCaseFile: '/mi-ficha',
+  clientProfile: '/mi-perfil',
+  clientInquiries: '/mis-consultas',
   clientCourses: '/mis-cursos',
+  adminProfile: '/admin/perfil',
+  adminUsers: '/admin/usuarios',
+  adminInquiries: '/admin/consultas',
   adminTechniques: '/admin/tecnicas',
   adminMusic: '/admin/musica',
   adminMockups: '/admin/maquetas',
@@ -91,6 +96,11 @@ export const adminRouteGroups = [
         icon: MessagesSquare,
       },
       {
+        path: routePaths.adminInquiries,
+        label: 'Consultas',
+        icon: MessagesSquare,
+      },
+      {
         path: routePaths.adminPrivacy,
         label: 'Privacidad',
         icon: ShieldCheck,
@@ -100,8 +110,8 @@ export const adminRouteGroups = [
   {
     label: 'Cuenta',
     routes: [
-      { path: '/admin/usuarios', label: 'Usuarios', icon: Users },
-      { path: '/admin/perfil', label: 'Mi perfil', icon: UserRound },
+      { path: routePaths.adminUsers, label: 'Usuarios', icon: Users },
+      { path: routePaths.adminProfile, label: 'Mi perfil', icon: UserRound },
     ],
   },
 ];
@@ -123,6 +133,6 @@ export const adminRoutes = adminRouteGroups.flatMap((group) => group.routes);
 export const allAdminSections = adminRoutes.filter((route) => !route.index);
 
 export const adminProfileRoute = adminRoutes.find(
-  (route) => route.path === '/admin/perfil',
+  (route) => route.path === routePaths.adminProfile,
 );
 

@@ -84,3 +84,18 @@ export const me: RequestHandler = async (request, response, next) => {
     return next(error);
   }
 };
+
+export const updateProfile: RequestHandler = async (request, response, next) => {
+  if (!request.authUser) {
+    return next(new HttpError(401, 'UNAUTHENTICATED', 'Inicia sesión para continuar'));
+  }
+
+  try {
+    return sendSuccess(
+      response,
+      await authService.updateProfile(request.authUser.id, request.body),
+    );
+  } catch (error: unknown) {
+    return next(error);
+  }
+};

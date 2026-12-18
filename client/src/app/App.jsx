@@ -14,6 +14,10 @@ import RequireAdmin from '../features/auth/RequireAdmin.jsx';
 import RequireClient from '../features/auth/RequireClient.jsx';
 import AdminHomePage from '../features/admin/AdminHomePage.jsx';
 import AdminSectionPage from '../features/admin/AdminSectionPage.jsx';
+import UsersPage from '../features/admin/UsersPage.jsx';
+import AdminInquiriesPage from '../features/inquiries/AdminInquiriesPage.jsx';
+import MyInquiriesPage from '../features/inquiries/MyInquiriesPage.jsx';
+import ProfilePage from '../features/auth/ProfilePage.jsx';
 import NotFoundPage from '../features/NotFoundPage.jsx';
 import ConsultorioPage from '../features/consultorio/ConsultorioPage.jsx';
 import MyCaseFilePage from '../features/consultorio/MyCaseFilePage.jsx';
@@ -56,6 +60,14 @@ function App() {
             <Route
               path={routePaths.clientCaseFile.slice(1)}
               element={<MyCaseFilePage />}
+            />
+            <Route
+              path={routePaths.clientProfile.slice(1)}
+              element={<ProfilePage />}
+            />
+            <Route
+              path={routePaths.clientInquiries.slice(1)}
+              element={<MyInquiriesPage />}
             />
           </Route>
           {publicRoutePaths.map((route) => {
@@ -112,6 +124,12 @@ function App() {
                       <MusicAdminPage />
                     ) : route.path === routePaths.adminAgenda ? (
                       <AdminAgendaPage />
+                    ) : route.path === routePaths.adminProfile ? (
+                      <ProfilePage />
+                    ) : route.path === routePaths.adminUsers ? (
+                      <UsersPage />
+                    ) : route.path === routePaths.adminInquiries ? (
+                      <AdminInquiriesPage />
                     ) : config ? (
                       <ContentCrudPage config={config} />
                     ) : (
